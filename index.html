@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="theme-color" content="#171511">
-<title>شاه ایران | سرنوشت یک سلطنت - نسخه آزمایشی</title>
+<title>شاه ایران | سرنوشت یک سلطنت - نسخه آزمایشی ۰.۲</title>
 <style>
 :root{--gold:#c7a45d;--gold2:#e1c47e;--ink:#211d17;--muted:#a99d87;--paper:#e8dfca;--green:#253b31;--red:#8d3c32;--line:rgba(215,190,135,.25)}
 *{box-sizing:border-box} body{margin:0;background:#14120f;color:#eee5d3;font-family:Tahoma,Arial,sans-serif;min-height:100vh}
@@ -23,7 +23,7 @@ linear-gradient(135deg,#314438,#1b2b24 55%,#26392e);box-shadow:inset 0 0 50px #0
 .deskhead{text-align:center;color:#d9c18d;font-family:Georgia,serif;font-size:18px;letter-spacing:1px;margin:3px 0 16px;text-shadow:0 2px 3px #000}
 .objects{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:900px;margin:0 auto}
 .obj{position:relative;min-height:142px;border:1px solid rgba(222,194,139,.32);border-radius:9px;background:linear-gradient(145deg,#44392a,#28231c);box-shadow:0 8px 15px #0007,inset 0 1px #ffffff12;color:#f0e2c5;padding:13px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:.18s}
-.obj:hover{transform:translateY(-3px);border-color:var(--gold);box-shadow:0 12px 20px #0008}
+.obj{position:relative}.obj .notice{position:absolute;top:7px;left:7px;background:#a43d32;color:white;border-radius:20px;padding:3px 7px;font-size:10px;font-weight:bold}.obj .notice.warn{background:#a67a2e}.obj:hover{transform:translateY(-3px);border-color:var(--gold);box-shadow:0 12px 20px #0008}
 .obj .symbol{font-size:34px;filter:drop-shadow(0 3px 2px #0008)}.obj strong{font-size:13px;color:#e8d2a3}.obj small{font-size:10px;color:#b7aa91;text-align:center;line-height:1.5}
 .obj.phone{background:linear-gradient(145deg,#3b3023,#211d18)}.obj.map{background:linear-gradient(145deg,#5b503a,#393325)}.obj.news{background:linear-gradient(145deg,#54452e,#2c261d)}
 .bottomdesk{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:20px auto 0;max-width:900px;color:#b8ab90;font-size:11px}
@@ -49,8 +49,8 @@ input,select{background:#fffaf0;border:1px solid #b9a984;border-radius:6px;paddi
 <body>
 <div class="app">
 <header class="top">
- <div><div class="brand">شاه ایران: سرنوشت یک سلطنت</div><div class="subtitle">نسخه آزمایشی ۰.۱ · شبیه‌ساز حکومت‌داری ایران، شهریور ۱۳۲۰</div></div>
- <div class="topright"><div class="date" id="date">۲۰ شهریور ۱۳۲۰</div><button class="btn secondary" onclick="saveGame()">ذخیره بازی</button><button class="btn secondary" onclick="backup()">پشتیبان</button></div>
+ <div><div class="brand">شاه ایران: سرنوشت یک سلطنت</div><div class="subtitle">نسخه آزمایشی ۰.۲ · شبیه‌ساز حکومت‌داری ایران، شهریور ۱۳۲۰</div></div>
+ <div class="topright"><div class="date" id="date">۲۰ شهریور ۱۳۲۰</div><button class="btn secondary" onclick="saveGame()">ذخیره بازی</button><button class="btn secondary" onclick="backup()">خروجی پشتیبان</button><button class="btn secondary" onclick="document.getElementById('restoreFile').click()">بازیابی</button><input id="restoreFile" type="file" accept="application/json,.json" hidden onchange="restoreBackup(event)"></div>
 </header>
 <section class="stats" id="stats"></section>
 <main class="desk">
@@ -63,8 +63,10 @@ input,select{background:#fffaf0;border:1px solid #b9a984;border-radius:6px;paddi
   <button class="obj phone" onclick="openPanel('advisor')"><span class="symbol">☎️</span><strong>تلفن مشاور</strong><small>گفت‌وگو با میرزا فرهاد</small></button>
   <button class="obj map" onclick="openPanel('army')"><span class="symbol">🗺️</span><strong>ارتش و امنیت</strong><small>وفاداری، آمادگی و تدارکات</small></button>
   <button class="obj news" onclick="openPanel('press')"><span class="symbol">📰</span><strong>مطبوعات و افکار عمومی</strong><small>خبرها، شایعات و واکنش جامعه</small></button>
-  <button class="obj" onclick="openPanel('orders')"><span class="symbol">🖋️</span><strong>فرمان‌های شاه</strong><small>دستورها، بازداشت و تصمیمات حکومتی</small></button>
+  <button class="obj" onclick="openPanel('orders')"><span class="symbol">🖋️</span><strong>فرمان‌های شاه</strong><small>دستورها و تصمیمات حکومتی</small></button>
+  <button class="obj" onclick="openPanel('laws')"><span class="symbol">⚖️</span><strong>دفتر قوانین</strong><small>قوانین مردم، دولت، اقتصاد و امنیت</small></button>
  </div>
+ <div id="dailyBrief" class="hint" style="max-width:900px;margin:0 auto 12px"></div>
  <div class="bottomdesk">
   <div class="hint" id="deskHint">گزارش صبح آماده است. کشور منتظر تصمیم‌های شماست؛ اما حتی در سکوت شاه نیز اتفاقات ادامه دارند.</div>
   <button class="btn advance" onclick="advanceDay()">پایان روز و رفتن به روز بعد ←</button>
@@ -75,22 +77,22 @@ input,select{background:#fffaf0;border:1px solid #b9a984;border-radius:6px;paddi
 <div class="overlay" id="overlay" onclick="outsideClose(event)"><section class="panel"><div class="panelhead"><h2 id="panelTitle">پرونده</h2><button class="close" onclick="closePanel()">×</button></div><div class="panelbody" id="panelBody"></div></section></div>
 <div class="end" id="end"><div class="endbox"><h1>سلطنت سقوط کرد</h1><p id="endText"></p><button class="btn" onclick="newGame()">شروع دوباره</button></div></div>
 <script>
-const KEY='shah_iran_proto_01';
+const KEY='shah_iran_proto_02';
 const initial=()=>({
  day:0,year:1320,month:5,date:20,treasury:50000000,population:16.2,urban:0.28,
  stability:62,trust:48,army:58,employment:61,food:55,health:52,
  pressure:34,independence:28,management:'متعادل',prime:'محمدعلی فروغی',minister:'کابینه فعلی',
  parliament:51,opposition:39,governmentSupport:48,pressFreedom:35,
- projects:[],orders:[],events:[],promises:[],lastEvent:'',advisorUses:0,fallen:false,
+ projects:[],orders:[],events:[],promises:[],laws:[],levels:{'کشاورزی':0,'صنایع':0,'نفت و انرژی':0,'تجارت و بنادر':0,'گردشگری و خدمات':0,'آموزش':0,'بهداشت':0,'زیرساخت':0},lastEvent:'',advisorUses:0,fallen:false,
  partyMood:{'ملی‌گراها':52,'چپ‌گراها':43,'محافظه‌کاران':61,'مستقل‌ها':49},
  people:{'بازاریان':52,'کارگران':45,'کشاورزان':50,'روشنفکران':42,'خانواده‌های شهری':51,'نظامیان':58},
  news:['خبرهای اشغال ایران و حضور نیروهای بیگانه نگرانی عمومی را افزایش داده است.','بازار از گرانی و دشواری جابه‌جایی کالاها شکایت دارد.'],
  ministers:[{name:'میرزا محمود احتشامی',role:'وزیر دربار (شخصیت خیالی)',age:58,loyalty:65,skill:72},{name:'حسن نادری',role:'وزیر مالیه (شخصیت خیالی)',age:49,loyalty:52,skill:67},{name:'سرتیپ فرهاد راد',role:'فرمانده ارتش (شخصیت خیالی)',age:53,loyalty:58,skill:61}],
 });
 let G=load();
-function load(){try{return JSON.parse(localStorage.getItem(KEY))||initial()}catch(e){return initial()}}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('shah_iran_proto_01'))||initial();const d=initial();return {...d,...x,levels:{...d.levels,...(x.levels||{})},laws:x.laws||[],projects:x.projects||[],orders:x.orders||[],events:x.events||[],promises:x.promises||[]}}catch(e){return initial()}}
 function saveGame(){localStorage.setItem(KEY,JSON.stringify(G));toast('بازی ذخیره شد.')}
-function autosave(){localStorage.setItem(KEY,JSON.stringify(G))}
+function autosave(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){toast('ذخیره‌سازی انجام نشد؛ فضای ذخیره مرورگر را بررسی کنید.')}}
 function fmt(n){return Math.round(n).toLocaleString('fa-IR')}
 function dateText(){return `${G.date} ${['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'][G.month]} ${G.year}`}
 function toast(t){document.getElementById('deskHint').textContent=t}
@@ -103,13 +105,18 @@ function render(){
  stat('ثبات کشور',G.stability+' از ۱۰۰','وضعیت سیاسی')+
  stat('اعتماد عمومی',G.trust+' از ۱۰۰','رضایت جامعه')+
  stat('وفاداری ارتش',G.army+' از ۱۰۰','انسجام نیروها');
+ const counts={country:(G.food<42?1:0)+(G.trust<35?1:0),economy:G.projects.filter(p=>p.left<=1).length+(G.treasury<8000000?1:0),government:G.promises.filter(p=>!p.done&&p.days<=1).length,parliament:G.governmentSupport<35?1:0,advisor:0,army:G.army<40?1:0,press:G.news.length,orders:G.orders.filter(o=>o.status==='در انتظار اجرا').length,laws:0};
+ document.querySelectorAll('.obj').forEach((el,i)=>{const keys=['country','economy','government','parliament','advisor','army','press','orders','laws'];const n=counts[keys[i]]||0;let b=el.querySelector('.notice');if(n){if(!b){b=document.createElement('span');b.className='notice';el.appendChild(b)}b.textContent=n>9?'۹+':n}else if(b)b.remove()});
+ const urgent=[];if(G.food<42)urgent.push('کمبود غذا');if(G.trust<35)urgent.push('اعتماد عمومی پایین');if(G.treasury<8000000)urgent.push('خزانه ضعیف');if(G.projects.some(p=>p.left<=1))urgent.push('پروژه نزدیک به پایان');if(G.governmentSupport<35)urgent.push('تنش مجلس');
+ document.getElementById('dailyBrief').innerHTML='<b>دستور کار شاه:</b> '+(urgent.length?urgent.join(' · '):'بحران فوری شناسایی نشده؛ گزارش‌ها را مرور کنید.')+' <span style="color:#b8ab90"> | پروژه فعال: '+G.projects.length+' | قانون فعال: '+G.laws.length+'</span>';
  if(G.fallen){document.getElementById('end').classList.add('show')}
 }
 function log(title,desc){G.events.unshift({date:dateText(),title,desc});if(G.events.length>100)G.events.pop();G.lastEvent=title}
 function openPanel(key){
- const titles={country:'گزارش کشور',economy:'دفتر اقتصاد و خزانه',government:'دولت و وزیران',parliament:'مجلس و احزاب',advisor:'گفت‌وگو با مشاور شاه',army:'ارتش و امنیت',press:'مطبوعات و افکار عمومی',orders:'دفتر فرمان‌های شاه'};
- document.getElementById('panelTitle').textContent=titles[key];document.getElementById('panelBody').innerHTML=panels[key]();document.getElementById('overlay').classList.add('show');
+ const titles={country:'گزارش کشور',economy:'دفتر اقتصاد و خزانه',government:'دولت و وزیران',parliament:'مجلس و احزاب',advisor:'گفت‌وگو با مشاور شاه',army:'ارتش و امنیت',press:'مطبوعات و افکار عمومی',orders:'فرمان‌های شاه',laws:'دفتر قوانین و مصوبات'};
+ document.getElementById('panelTitle').textContent=titles[key];document.getElementById('panelBody').innerHTML=panels[key]();document.getElementById('overlay').classList.add('show');if(key==='laws')refreshLawOptions();
 }
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='lawChoice')showLawInfo()});
 function closePanel(){document.getElementById('overlay').classList.remove('show')}
 function outsideClose(e){if(e.target.id==='overlay')closePanel()}
 function bar(label,val){return `<div style="font-size:11px;margin-top:9px">${label} · ${val}/۱۰۰<div class="progress"><span style="width:${val}%"></span></div></div>`}
@@ -125,12 +132,12 @@ economy:()=>`<div class="paperintro">درآمد و هزینه‌ها به‌صو
 <div class="cards"><div class="card"><h3>خزانه کشور</h3><p style="font-size:20px;color:#526b43;font-weight:bold">${fmt(G.treasury)} تومان</p><p>درآمد روزانه تقریبی: ۲۵۰٬۰۰۰ تومان</p><p>هزینه جاری روزانه تقریبی: ۲۲۰٬۰۰۰ تومان</p></div>
 <div class="card"><h3>پایه‌های اقتصاد</h3><p>نفت: منبع درآمد محدود و وابسته به قراردادها</p><p>کشاورزی: ${G.food}/۱۰۰ · تجارت: ${G.employment}/۱۰۰</p><p>صنعت: ظرفیت ابتدایی · گمرک و مالیات: منابع درآمدی</p></div></div>
 <h3 style="font-size:14px;margin-top:18px">پروژه‌های عمرانی</h3><div class="cards">
-${projectCard('تعمیر راه‌های اصلی',1000000,1,'بهبود حمل‌ونقل و توزیع کالا')}
-${projectCard('برنامه آبیاری کشاورزی',2500000,4,'افزایش تدریجی تولید غذا')}
-${projectCard('ساخت مدرسه',1800000,3,'بهبود آموزش در بلندمدت')}
-${projectCard('درمانگاه محلی',2200000,4,'افزایش سلامت و کاهش مرگ‌ومیر')}
-${projectCard('توسعه کارگاه و کارخانه',3500000,5,'افزایش اشتغال و تولید')}
-${projectCard('طرح مسکن شهری',3000000,5,'کاهش فشار مسکن و نارضایتی')}
+${projectCard('تعمیر راه‌های اصلی','زیرساخت',1000000,1,'بهبود حمل‌ونقل و توزیع کالا')}
+${projectCard('برنامه آبیاری کشاورزی','کشاورزی',2500000,4,'افزایش تدریجی تولید غذا')}
+${projectCard('ساخت مدرسه','آموزش',1800000,3,'بهبود آموزش و خدمات عمومی')}
+${projectCard('درمانگاه محلی','بهداشت',2200000,4,'افزایش سلامت و کاهش مرگ‌ومیر')}
+${projectCard('توسعه کارگاه و کارخانه','صنایع',3500000,5,'افزایش اشتغال و تولید')}
+${projectCard('طرح مسکن شهری','زیرساخت',3000000,5,'کاهش فشار مسکن و نارضایتی')}
 </div><div class="card" style="margin-top:12px"><h3>پروژه‌های در حال اجرا</h3>${G.projects.length?G.projects.map(p=>`<p>▪ ${p.name} — ${p.left} روز باقی‌مانده</p>`).join(''):'<p>پروژه‌ای در حال اجرا نیست.</p>'}</div>`,
 government:()=>`<div class="paperintro">شاه اختیار نصب و عزل مقام‌ها را دارد؛ اما هر تغییر می‌تواند بر ثبات، اعتماد و کارآمدی دولت اثر بگذارد.</div>
 <div class="card"><h3>نخست‌وزیر</h3><p><b>${G.prime}</b></p><div class="actions"><button class="action" onclick="changePrime()">تغییر نخست‌وزیر</button><button class="action alt" onclick="setManagement()">تغییر شیوه مدیریت</button></div><p>شیوه فعلی اداره: ${G.management}</p></div>
@@ -148,31 +155,56 @@ press:()=>`<div class="paperintro">روزنامه‌ها و افکار عموم�
 <div class="card"><h3>صفحه اول روزنامه‌ها</h3>${G.news.map(n=>`<p>📰 ${n}</p>`).join('')}<p>آزادی مطبوعات: ${G.pressFreedom}/۱۰۰</p></div>
 <div class="actions"><button class="action" onclick="pressAction('open')">اجازه انتشار آزادتر</button><button class="action alt" onclick="pressAction('brief')">انتشار اطلاعیه دولت</button><button class="action red" onclick="pressAction('censor')">اعمال سانسور</button></div>`,
 orders:()=>`<div class="paperintro">فرمان‌ها در تاریخچه ثبت می‌شوند. هر فرمان پیامد دارد و ممکن است مسئول اجرا آن را با تأخیر یا ناقص اجرا کند.</div>
-<div class="card"><h3>صدور فرمان تازه</h3><label class="field">نوع فرمان<select id="orderType"><option value="arrest">بازداشت یک چهره سیاسی</option><option value="release">آزادی زندانی سیاسی</option><option value="execute">صدور حکم اعدام (تصمیم داستانی)</option><option value="tax">کاهش مالیات عمومی</option><option value="bread">دستور رسیدگی به گرانی نان</option><option value="promise">وعده عمومی برای اصلاحات</option></select></label><label class="field">نام شخص یا شرح فرمان<input id="orderTarget" placeholder="نام شخص / شرح کوتاه"></label><button class="action red" onclick="issueOrder()">ثبت و صدور فرمان شاه</button></div>
-<h3 style="font-size:14px;margin-top:18px">دفتر ثبت فرمان‌ها</h3><div class="list">${G.orders.length?G.orders.map(o=>`<div class="rowitem"><strong>${o.title}</strong><p>${o.target}</p><p>وضعیت: ${o.status} · ${o.date}</p><p>${o.result}</p></div>`).join(''):'<div class="rowitem">هنوز فرمانی صادر نشده است.</div>'}</div>`
+<div class="card"><h3>صدور فرمان تازه</h3><label class="field">نوع فرمان<select id="orderType"><option value="arrest">بازداشت یک چهره سیاسی</option><option value="release">آزادی زندانی سیاسی</option><option value="execute">صدور حکم اعدام (تصمیم داستانی)</option><option value="tax">کاهش مالیات عمومی</option><option value="bread">دستور رسیدگی به گرانی نان</option><option value="promise">وعده عمومی برای اصلاحات</option></select></label><label class="field">هدف فرمان<select id="orderTarget"><option>یکی از چهره‌های سیاسی مخالف</option><option>زندانی سیاسی</option><option>کسبه و اصناف</option><option>کشاورزان</option><option>وزارت کشور</option><option>وزارت مالیه</option></select></label><button class="action red" onclick="issueOrder()">ثبت و صدور فرمان شاه</button></div>
+<h3 style="font-size:14px;margin-top:18px">دفتر ثبت فرمان‌ها</h3><div class="list">${G.orders.length?G.orders.map(o=>`<div class="rowitem"><strong>${o.title}</strong><p>${o.target}</p><p>وضعیت: ${o.status} · ${o.date}</p><p>${o.result}</p></div>`).join(''):'<div class="rowitem">هنوز فرمانی صادر نشده است.</div>'}</div>`,
+laws:()=>`<div class="paperintro">قوانین از فهرست آماده انتخاب می‌شوند؛ نیازی به تایپ متن نیست. مسیر تصویب و هزینه/پیامد پیش از تأیید نمایش داده می‌شود. در سال ۱۳۲۰ ساواک وجود ندارد؛ نهاد امنیتی با ساختارهای متناسب آن دوره نمایش داده می‌شود.</div><div class="card"><h3>تصویب قانون جدید</h3><label class="field">حوزه قانون<select id="lawCategory" onchange="refreshLawOptions()"><option value="people">مردم و رفاه</option><option value="government">دولت و مسئولان</option><option value="justice">قضایی</option><option value="security">امنیت و اطلاعات</option><option value="economy">اقتصاد و مالیات</option><option value="press">مطبوعات و احزاب</option><option value="education">آموزش و فرهنگ</option><option value="army">ارتش</option></select></label><label class="field">قانون آماده<select id="lawChoice"></select></label><label class="field">روش تصویب<select id="lawRoute"><option value="royal">فرمان مستقیم شاه</option><option value="parliament">ارسال به مجلس برای رأی‌گیری</option><option value="cabinet">تصویب‌نامه دولت</option></select></label><div id="lawInfo" class="alert">قانون را انتخاب کنید تا شرح و پیامدهای احتمالی نمایش داده شود.</div><button class="action" onclick="passLaw()">بررسی و ثبت قانون</button></div><h3 style="font-size:14px;margin-top:18px">قوانین در حال اجرا</h3><div class="list">${G.laws.length?G.laws.map((l,i)=>`<div class="rowitem"><strong>${l.name}</strong><p>${l.route} · ${l.status}</p><p>${l.effect}</p><button class="action alt" onclick="repealLaw(${i})">لغو قانون</button></div>`).join(''):'<div class="rowitem">هنوز قانونی تصویب نشده است.</div>'}</div>`
 };
-function projectCard(name,cost,days,effect){return `<div class="card"><h3>${name}</h3><p>${effect}</p><p>هزینه: ${fmt(cost)} تومان · مدت: ${days} روز</p><button class="action" onclick="startProject('${name}',${cost},${days})">آغاز پروژه</button></div>`}
-function startProject(name,cost,days){if(G.treasury<cost){toast('خزانه برای این پروژه کافی نیست.');return}G.treasury-=cost;G.projects.push({name,cost,left:days,total:days});log('آغاز پروژه: '+name,'هزینه '+fmt(cost)+' تومان از خزانه پرداخت شد.');autosave();render();openPanel('economy')}
-function changePrime(){let n=prompt('نام نخست‌وزیر پیشنهادی را وارد کنید:');if(!n)return;G.prime=n;G.stability-=4;G.trust-=2;G.governmentSupport-=3;log('تغییر نخست‌وزیر','شاه، '+n+' را به نخست‌وزیری منصوب کرد.');autosave();openPanel('government');render()}
+const PROJECTS={
+'کشاورزی':{base:2500000,days:4,name:'برنامه آبیاری کشاورزی',effect:'افزایش تدریجی تولید غذا'},
+'صنایع':{base:3500000,days:5,name:'توسعه کارگاه و کارخانه',effect:'افزایش اشتغال و تولید'},
+'نفت و انرژی':{base:4500000,days:6,name:'بهسازی تأسیسات انرژی',effect:'بهبود ظرفیت انرژی؛ اثر محدود و تدریجی'},
+'تجارت و بنادر':{base:3000000,days:5,name:'بهسازی مسیرهای تجاری',effect:'بهبود جابه‌جایی و تجارت'},
+'گردشگری و خدمات':{base:1800000,days:3,name:'توسعه خدمات عمومی',effect:'بهبود خدمات عمومی'},
+'آموزش':{base:1800000,days:3,name:'ساخت مدرسه',effect:'بهبود آموزش در بلندمدت'},
+'بهداشت':{base:2200000,days:4,name:'درمانگاه محلی',effect:'افزایش سلامت و کاهش مرگ‌ومیر'},
+'زیرساخت':{base:1000000,days:3,name:'تعمیر و توسعه راه‌ها',effect:'بهبود حمل‌ونقل و توزیع کالا'}
+};
+function projectCard(name,sector,cost,days,effect){const level=G.levels[sector]||0;const base=PROJECTS[sector]?.base||cost;const baseDays=PROJECTS[sector]?.days||days;const nextCost=Math.round(base*Math.pow(1.55,level));const nextDays=Math.min(7,baseDays+Math.floor(level/2));const active=G.projects.some(p=>p.sector===sector);return `<div class="card"><h3>${name}</h3><p>${effect}</p><p>بخش: ${sector} · سطح فعلی: <b>${level}</b> از ۵</p><p>ارتقای بعدی: ${fmt(nextCost)} تومان · ${nextDays} روز</p><button class="action" ${level>=5||active?'disabled':''} onclick="startProject('${sector}')">${level>=5?'حداکثر سطح':active?'پروژه این بخش فعال است':'شروع ارتقای سطح '+(level+1)}</button></div>`}
+function startProject(sector){const cfg=PROJECTS[sector];if(!cfg||G.fallen)return;const level=G.levels[sector]||0;if(level>=5){toast('این بخش به حداکثر سطح رسیده است.');return}if(G.projects.some(p=>p.sector===sector)){toast('برای این بخش یک پروژه فعال وجود دارد؛ ابتدا منتظر تکمیل آن بمانید.');return}const cost=Math.round(cfg.base*Math.pow(1.55,level));const days=Math.min(7,cfg.days+Math.floor(level/2));if(G.treasury<cost){toast('خزانه برای این ارتقا کافی نیست.');return}if(!confirm(`ارتقای ${sector} از سطح ${level} به ${level+1}؟\nهزینه: ${fmt(cost)} تومان\nمدت: ${days} روز`))return;G.treasury-=cost;G.projects.push({name:cfg.name,sector,cost,left:days,total:days,fromLevel:level,toLevel:level+1});log('آغاز پروژه: '+cfg.name,`ارتقای ${sector} از سطح ${level} به ${level+1} آغاز شد. هزینه ${fmt(cost)} تومان پرداخت شد.`);autosave();render();openPanel('economy')}
+function changePrime(){const choices=['محمدعلی فروغی','علی سهیلی','احمد قوام','عبدالحسین هژیر'];const n=choices[(choices.indexOf(G.prime)+1)%choices.length];G.prime=n;G.stability-=4;G.trust-=2;G.governmentSupport-=3;log('تغییر نخست‌وزیر','شاه، '+n+' را به نخست‌وزیری منصوب کرد.');autosave();openPanel('government');render()}
 function setManagement(){let opts=['مدیریت مستقیم','متعادل','از طریق نخست‌وزیر'];let i=opts.indexOf(G.management);G.management=opts[(i+1)%3];log('تغییر شیوه مدیریت','شیوه اداره کشور به «'+G.management+'» تغییر کرد.');autosave();openPanel('government')}
 function dismissMinister(i){let m=G.ministers.splice(i,1)[0];G.stability-=2;log('عزل مقام',m.name+' از سمت '+m.role+' عزل شد.');autosave();openPanel('government');render()}
-function appointMinister(){let n=prompt('نام وزیر یا مقام جدید:');if(!n)return;let r=prompt('سمت او چیست؟','وزیر جدید')||'وزیر جدید';G.ministers.push({name:n,role:r,age:42,loyalty:55,skill:55});G.stability-=1;log('انتصاب مقام',n+' به سمت '+r+' منصوب شد.');autosave();openPanel('government');render()}
-function parliamentAction(a){if(a==='speech'){G.trust+=2;G.governmentSupport+=3;log('سخنرانی در مجلس','شاه وعده رسیدگی به مشکلات کشور را داد.')}if(a==='negotiate'){G.governmentSupport+=6;G.treasury-=300000;log('مذاکره با نمایندگان','با امتیازدهی محدود، حمایت بخشی از نمایندگان جلب شد.')}if(a==='dissolve'){if(!confirm('انحلال مجلس می‌تواند بحران مشروعیت ایجاد کند. ادامه می‌دهید؟'))return;G.governmentSupport=20;G.stability-=12;G.trust-=9;G.opposition+=12;log('انحلال مجلس','شاه مجلس را منحل کرد؛ اعتراض سیاسی و نگرانی عمومی افزایش یافت.')}clamp();autosave();openPanel('parliament');render()}
+function appointMinister(){const pool=[{name:'علی‌اکبر داورزاده',role:'وزیر مالیه'},{name:'سرتیپ ناصر بهرامی',role:'فرمانده نظامی'},{name:'حسین رستگار',role:'وزیر کشور'},{name:'محمود فرهمند',role:'وزیر راه'}];const pick=pool.find(x=>!G.ministers.some(m=>m.name===x.name));if(!pick){toast('همه نامزدهای آماده قبلاً منصوب شده‌اند.');return}const {name:n,role:r}=pick;G.ministers.push({name:n,role:r+' (شخصیت خیالی)',age:42,loyalty:55,skill:55});G.stability-=1;log('انتصاب مقام',n+' به سمت '+r+' منصوب شد.');autosave();openPanel('government');render()}
+function parliamentAction(a){if(G.fallen)return;if(a==='speech'){G.trust+=2;G.governmentSupport+=3;log('سخنرانی در مجلس','شاه وعده رسیدگی به مشکلات کشور را داد.')}if(a==='negotiate'){if(G.treasury<300000){toast('خزانه برای مذاکره و امتیازدهی کافی نیست.');return}G.governmentSupport+=6;G.treasury-=300000;log('مذاکره با نمایندگان','با امتیازدهی محدود، حمایت بخشی از نمایندگان جلب شد.')}if(a==='dissolve'){if(!confirm('انحلال مجلس می‌تواند بحران مشروعیت ایجاد کند. ادامه می‌دهید؟'))return;G.governmentSupport=20;G.stability-=12;G.trust-=9;G.opposition+=12;log('انحلال مجلس','شاه مجلس را منحل کرد؛ اعتراض سیاسی و نگرانی عمومی افزایش یافت.')}clamp();autosave();openPanel('parliament');render()}
 function armyAction(a){if(a==='pay'){if(G.treasury<1500000){toast('خزانه کافی نیست.');return}G.treasury-=1500000;G.army+=8;G.trust+=1;log('پرداخت فوق‌العاده ارتش','حقوق و مزایای بخشی از نیروها پرداخت شد.')}if(a==='report'){log('گزارش محرمانه ارتش','گزارش فرماندهی: روحیه نیروها متوسط است و کمبود تدارکات نگرانی ایجاد کرده.');toast('گزارش محرمانه در دفتر حوادث ثبت شد.')}if(a==='alert'){G.army+=2;G.trust-=2;G.stability-=1;log('اعلام آماده‌باش','آماده‌باش صادر شد؛ بخشی از مردم نگران افزایش فضای امنیتی شدند.')}clamp();autosave();openPanel('army');render()}
 function pressAction(a){if(a==='open'){G.pressFreedom+=12;G.trust+=3;G.opposition+=2;G.news.unshift('روزنامه‌های منتقد فضای بازتری برای انتشار دیدگاه‌های خود یافته‌اند.');log('گشایش مطبوعاتی','محدودیت انتشار برخی مطالب کاهش یافت.')}if(a==='brief'){G.trust+=2;G.news.unshift('اطلاعیه دولت از برنامه رسیدگی به کمبود نان و دارو خبر داد.');log('اطلاعیه دولت','دولت بیانیه‌ای درباره برنامه‌های خود منتشر کرد.')}if(a==='censor'){G.pressFreedom-=15;G.trust-=5;G.stability+=2;G.news.unshift('چند روزنامه از محدودیت انتشار و توقیف مطالب انتقاد کردند.');log('سانسور مطبوعات','محدودیت انتشار اعمال شد؛ آرامش کوتاه‌مدت با هزینه اعتماد عمومی.')}clamp();G.news=G.news.slice(0,5);autosave();openPanel('press');render()}
 function askAdvisor(type){if(G.advisorUses>=3){document.getElementById('advisorAnswer').style.display='block';document.getElementById('advisorAnswer').textContent='«قربان، فعلاً بیش از این نمی‌توانم راهنمایی کنم. باید گزارش‌های موجود را بررسی کنید.»';return}G.advisorUses++;let ans='';if(type==='general')ans=`«قربان، ثبات ${G.stability} و اعتماد عمومی ${G.trust} است. خزانه ${fmt(G.treasury)} تومان دارد. بهتر است پیش از صدور فرمان‌های پرهزینه، مسئله نان و وضعیت مالی را زیر نظر بگیرید.»`;if(type==='risk')ans=G.treasury<8000000?'«بزرگ‌ترین خطر، خزانه ضعیف است. بدون پول، حتی فرمان درست هم روی کاغذ می‌ماند.»':G.trust<35?'«نارضایتی عمومی رو به افزایش است. برخورد سخت ممکن است مخالفان را متحد کند.»':G.army<40?'«وفاداری ارتش شکننده شده؛ پرداخت حقوق و انسجام فرماندهی را جدی بگیرید.»':'«فعلاً خطر اصلی، فشار خارجی و بحران‌های معیشتی است. آرامش امروز تضمین فردا نیست.»';if(type==='economy')ans='«به گمانم سرمایه‌گذاری در راه و کشاورزی بازده ملموس‌تری دارد. کارخانه بدون حمل‌ونقل و نیروی کار ماهر، معجزه نمی‌کند.»';let el=document.getElementById('advisorAnswer');el.style.display='block';el.textContent=ans;autosave()}
-function issueOrder(){let type=document.getElementById('orderType').value,target=document.getElementById('orderTarget').value.trim()||'بدون نام مشخص';let title='',result='',status='در انتظار اجرا';
+function issueOrder(){if(G.fallen)return;let type=document.getElementById('orderType').value,target=document.getElementById('orderTarget').value||'هدف مشخص نشده';let title='',result='',status='در انتظار اجرا';
 if(type==='arrest'){title='فرمان بازداشت';result='فرد موردنظر بازداشت شد. مخالفان خواستار توضیح قانونی شدند.';G.trust-=4;G.stability-=2;G.opposition+=4}
 if(type==='release'){title='فرمان آزادی زندانی';result='زندانی آزاد شد؛ خانواده و بخشی از جریان‌های سیاسی استقبال کردند.';G.trust+=3;G.stability+=1}
 if(type==='execute'){if(!confirm('این تصمیم پیامدهای بسیار سنگین سیاسی و اجتماعی دارد. حکم را صادر می‌کنید؟'))return;title='حکم اعدام';result='حکم در روایت بازی ثبت شد. خبر آن به بیرون درز کرد و بحران مشروعیت، اعتراض احزاب و نگرانی در ارتش افزایش یافت.';G.trust-=13;G.stability-=9;G.opposition+=15;G.army-=3}
 if(type==='tax'){title='فرمان کاهش مالیات';result='فشار بر کسبه و کشاورزان کمتر شد، اما درآمد دولت نیز کاهش می‌یابد.';G.trust+=4;G.treasury-=500000}
 if(type==='bread'){title='فرمان رسیدگی به گرانی نان';result='دولت مأمور بررسی توزیع غلات و مقابله با احتکار شد. نتیجه طی چند روز مشخص می‌شود.';G.food+=3;G.treasury-=400000}
 if(type==='promise'){title='وعده اصلاحات';result='وعده عمومی ثبت شد. اگر در چند روز آینده اقدامی انجام نشود، اعتماد مردم کاهش می‌یابد.';G.promises.push({target,days:4,done:false});G.trust+=2}
-G.orders.unshift({title,target,status,date:dateText(),result});log(title,result);clamp();autosave();render();openPanel('orders')}
+G.orders.unshift({title,target,status,date:dateText(),result,daysLeft:1});log(title,result);clamp();autosave();render();openPanel('orders')}
+const LAWBOOK={
+people:[['تثبیت قیمت نان','کمک به دسترسی مردم به نان؛ هزینه مالی و احتمال فشار بر عرضه‌کنندگان.','فرمان شاه',450000,()=>{G.food+=5;G.trust+=3}],['مبارزه با احتکار مواد غذایی','پیگیری احتکار با نظارت قضایی؛ ممکن است بازار در کوتاه‌مدت واکنش نشان دهد.','دولت و وزارت کشور',250000,()=>{G.food+=4;G.trust+=2}],['حمایت از کارگران','بهبود حمایت شغلی با افزایش هزینه برخی واحدهای تولیدی.','وزارت کار و دولت',350000,()=>{G.people['کارگران']+=7;G.trust+=2}],['توسعه درمانگاه عمومی','افزایش دسترسی درمانی با هزینه خزانه.','وزارت بهداری',600000,()=>{G.health+=5;G.trust+=2}]],
+government:[['اعلام دارایی مسئولان','افزایش شفافیت؛ احتمال مقاومت برخی مقام‌ها.','دولت و مجلس',180000,()=>{G.trust+=4;G.governmentSupport-=1}],['ممنوعیت دریافت رشوه','مبارزه با فساد اداری؛ نتیجه تدریجی و وابسته به اجرا.','وزارت دادگستری',300000,()=>{G.trust+=3;G.stability+=1}],['ارزیابی عملکرد وزیران','امکان شناسایی مدیران ناکارآمد؛ فشار بر کابینه.','دفتر شاه',120000,()=>{G.governmentSupport+=2}]],
+justice:[['حق داشتن وکیل','تقویت دادرسی منصفانه و اعتماد عمومی.','دادگستری',220000,()=>{G.trust+=4;G.pressFreedom+=1}],['منع بازداشت بدون حکم قضایی','افزایش تضمین‌های قانونی؛ محدود شدن اختیار اجرایی امنیتی.','دادگستری',180000,()=>{G.trust+=5;G.stability-=1}],['علنی بودن محاکمات','افزایش شفافیت و امکان انتقاد عمومی.','دادگستری',150000,()=>{G.trust+=3;G.pressFreedom+=2}]],
+security:[['اصلاح ساختار شهربانی','ساماندهی پلیس و گزارش‌دهی؛ نیازمند بودجه و نظارت.','وزارت کشور',400000,()=>{G.stability+=3;G.trust+=1}],['تشکیل واحد اطلاعاتی دولت','هماهنگی اطلاعاتی در چارچوب نهادهای دوره؛ با خطر تمرکز قدرت.','دولت و وزارت کشور',500000,()=>{G.stability+=2;G.trust-=1}],['نظارت قضایی بر بازداشت‌ها','کاهش بازداشت‌های خودسرانه و افزایش اعتماد عمومی.','دادگستری',220000,()=>{G.trust+=4;G.stability-=1}]],
+economy:[['کاهش مالیات کشاورزان','کاهش فشار بر روستاها با کم شدن درآمد خزانه.','وزارت مالیه',500000,()=>{G.people['کشاورزان']+=5;G.trust+=2;G.treasury-=250000}],['حمایت از تولید داخلی','کمک به کارگاه‌ها و صنایع؛ اثر تدریجی بر اشتغال.','وزارت بازرگانی',450000,()=>{G.employment+=4;G.trust+=1}],['مالیات بیشتر بر کالاهای لوکس','افزایش درآمد احتمالی با نارضایتی واردکنندگان و بخشی از بازار.','وزارت مالیه',100000,()=>{G.treasury+=650000;G.people['بازاریان']-=2}]],
+press:[['لغو سانسور پیشگیرانه','افزایش آزادی مطبوعات و امکان انتقاد از دولت.','وزارت کشور',100000,()=>{G.pressFreedom+=12;G.trust+=3;G.opposition+=2}],['قانون ثبت رسمی احزاب','ساماندهی فعالیت حزبی؛ ممکن است گروه‌های خارج از چارچوب اعتراض کنند.','وزارت کشور و مجلس',180000,()=>{G.parliament+=2;G.trust+=2}],['محدودیت انتشار اسناد محرمانه','حفاظت از اسناد دولتی با خطر استفاده ابزاری برای محدود کردن رسانه‌ها.','دولت',120000,()=>{G.pressFreedom-=4;G.stability+=1}]],
+education:[['گسترش مدارس دولتی','افزایش دسترسی آموزشی با هزینه جاری بلندمدت.','وزارت فرهنگ',650000,()=>{G.employment+=2;G.trust+=3}],['بورسیه آموزش فنی','پرورش نیروی ماهر برای صنایع و خدمات.','وزارت فرهنگ',400000,()=>{G.employment+=4;G.trust+=1}]],
+army:[['پرداخت منظم حقوق نظامیان','بهبود روحیه و وفاداری با هزینه خزانه.','وزارت جنگ',900000,()=>{G.army+=5;G.trust+=1;G.treasury-=500000}],['بازرسی تدارکات ارتش','کاهش فساد و شناسایی کمبودها؛ ممکن است فرماندهان ناراضی شوند.','وزارت جنگ',250000,()=>{G.army+=2;G.stability+=1}],['اصلاح نظام فرماندهی','بهبود انسجام با احتمال مقاومت فرماندهان قدیمی.','دفتر شاه و وزارت جنگ',350000,()=>{G.army+=3;G.governmentSupport-=1}]]
+};
+function refreshLawOptions(){const c=document.getElementById('lawCategory');const sel=document.getElementById('lawChoice');if(!c||!sel)return;sel.innerHTML=LAWBOOK[c.value].map((x,i)=>`<option value="${i}">${x[0]}</option>`).join('');showLawInfo()}
+function showLawInfo(){const c=document.getElementById('lawCategory'),sel=document.getElementById('lawChoice'),box=document.getElementById('lawInfo');if(!c||!sel||!box)return;const x=LAWBOOK[c.value][Number(sel.value)||0];box.innerHTML=`<b>${x[0]}</b><br>${x[1]}<br>مسئول اجرا: ${x[2]}<br>هزینه پایه: ${fmt(x[3])} تومان`}
+function passLaw(){if(G.fallen)return;const c=document.getElementById('lawCategory').value,i=Number(document.getElementById('lawChoice').value),route=document.getElementById('lawRoute').value,x=LAWBOOK[c][i];if(!x)return;if(G.laws.some(l=>l.name===x[0])){toast('این قانون هم‌اکنون فعال است.');return}const cost=x[3];if(G.treasury<cost){toast('خزانه برای اجرای این قانون کافی نیست.');return}const routeName={royal:'فرمان مستقیم شاه',parliament:'مصوبه مجلس',cabinet:'تصویب‌نامه دولت'}[route];if(route==='parliament'&&G.governmentSupport<30){toast('حمایت مجلس کافی نیست؛ طرح فعلاً رأی نمی‌آورد.');return}if(!confirm(`قانون «${x[0]}» از مسیر «${routeName}» ثبت شود؟\nهزینه اجرا: ${fmt(cost)} تومان`))return;if(route==='parliament'){G.governmentSupport-=5;G.parliament+=2}else if(route==='royal'){G.stability-=1;G.governmentSupport-=2}else{G.governmentSupport-=1}G.treasury-=cost;x[4]();G.laws.push({name:x[0],route:routeName,status:'در حال اجرا',effect:x[1],category:c});G.orders.unshift({title:'تصویب قانون: '+x[0],target:x[2],status:'ابلاغ شد',date:dateText(),result:x[1]});log('تصویب قانون: '+x[0],x[1]+' مسیر تصویب: '+routeName+'؛ مسئول اجرا: '+x[2]);clamp();autosave();render();openPanel('laws');toast('قانون ثبت شد و برای اجرا ابلاغ گردید.')}
+function repealLaw(i){const l=G.laws[i];if(!l)return;if(!confirm(`قانون «${l.name}» لغو شود؟`))return;G.laws.splice(i,1);log('لغو قانون: '+l.name,'شاه اجرای این قانون را متوقف کرد.');autosave();render();openPanel('laws')}
 function clamp(){['stability','trust','army','employment','food','health','pressure','independence','parliament','opposition','governmentSupport','pressFreedom'].forEach(k=>G[k]=Math.max(0,Math.min(100,Math.round(G[k]))));Object.keys(G.people).forEach(k=>G.people[k]=Math.max(0,Math.min(100,G.people[k])));Object.keys(G.partyMood).forEach(k=>G.partyMood[k]=Math.max(0,Math.min(100,G.partyMood[k])))}
 function addDays(){G.day++;G.date++;let lengths=[31,31,31,31,31,31,30,30,30,30,30,29];if(G.date>lengths[G.month]){G.date=1;G.month++;if(G.month>11){G.month=0;G.year++}}}
 function advanceDay(){
- addDays();
+ if(G.fallen)return;addDays();
  // Daily public finance; intentionally simplified for prototype balance.
  G.treasury+=30000;
  G.treasury-=22000;
@@ -181,8 +213,9 @@ function advanceDay(){
  if(G.management==='مدیریت مستقیم'&&G.day%4===0)G.stability-=1;
  if(G.management==='از طریق نخست‌وزیر'&&G.day%4===0)G.governmentSupport-=1;
  G.projects.forEach(p=>p.left--);
+ G.orders.forEach(o=>{if(o.status==='در انتظار اجرا'){o.daysLeft=(o.daysLeft??1)-1;if(o.daysLeft<=0){o.status='اجرا شد';log('اجرای فرمان: '+o.title,'مسئول مربوط گزارش اجرای فرمان را ثبت کرد.')}}});
  let done=G.projects.filter(p=>p.left<=0);G.projects=G.projects.filter(p=>p.left>0);
- done.forEach(p=>{if(p.name.includes('آبیاری')){G.food+=12;G.people['کشاورزان']+=5}if(p.name.includes('مدرسه'))G.employment+=3;if(p.name.includes('درمانگاه')){G.health+=12;G.population+=0.01}if(p.name.includes('کارگاه')){G.employment+=10;G.trust+=2}if(p.name.includes('مسکن')){G.trust+=5;G.people['خانواده‌های شهری']+=8}if(p.name.includes('راه')){G.food+=3;G.employment+=2}log('پایان پروژه: '+p.name,'پروژه تکمیل شد و آثار آن در کشور نمایان می‌شود.')});
+ done.forEach(p=>{if(p.sector){G.levels[p.sector]=Math.min(5,(G.levels[p.sector]||0)+1);log('ارتقای سطح بخش','سطح '+p.sector+' به '+G.levels[p.sector]+' رسید.');const effects={'کشاورزی':()=>{G.food+=12;G.people['کشاورزان']+=5},'صنایع':()=>{G.employment+=10;G.trust+=2},'نفت و انرژی':()=>{G.treasury+=120000;G.independence+=1},'تجارت و بنادر':()=>{G.employment+=3;G.food+=2},'گردشگری و خدمات':()=>{G.trust+=3;G.health+=2},'آموزش':()=>{G.employment+=3;G.trust+=1},'بهداشت':()=>{G.health+=12;G.population+=0.01},'زیرساخت':()=>{G.food+=3;G.employment+=2}};effects[p.sector]?.()}else{if(p.name.includes('آبیاری')){G.food+=12;G.people['کشاورزان']+=5}if(p.name.includes('مدرسه'))G.employment+=3;if(p.name.includes('درمانگاه')){G.health+=12;G.population+=0.01}if(p.name.includes('کارگاه')){G.employment+=10;G.trust+=2}if(p.name.includes('مسکن')){G.trust+=5;G.people['خانواده‌های شهری']+=8}if(p.name.includes('راه')){G.food+=3;G.employment+=2}}log('پایان پروژه: '+p.name,'پروژه تکمیل شد و آثار آن در کشور نمایان می‌شود.')});
  G.promises.forEach(p=>{p.days--;if(p.days<=0&&!p.done){G.trust-=5;G.stability-=2;log('وعده اجرا نشده','وعده «'+p.target+'» پیگیری شد اما اقدامی انجام نشده است.');p.done=true}});
  // Natural demographic change: slow and linked to health/food, no instant population jumps.
  if(G.day%30===0){let growth=0.0015+(G.health-50)*0.000015+(G.food-50)*0.00001;G.population=Math.max(1,G.population+growth);if(G.health>60)G.people['خانواده‌های شهری']+=1;log('گزارش جمعیت','برآورد جمعیت به '+G.population.toFixed(2)+' میلیون نفر رسید.')}
@@ -200,6 +233,7 @@ function advanceDay(){
  toast('روز تازه آغاز شد. گزارش‌ها و واکنش‌های کشور به‌روز شدند.');
 }
 function checkFall(){if(G.stability<=0||G.trust<=0||G.army<=0||G.treasury< -5000000){G.fallen=true;document.getElementById('endText').textContent=`حکومت پس از ${G.day} روز بازی و در تاریخ ${dateText()} سقوط کرد. تاریخچه تصمیم‌های شما در بازی باقی مانده است.`;}}
+function restoreBackup(e){const f=e.target.files&&e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{try{const x=JSON.parse(reader.result);if(!x||typeof x.treasury!=='number'||typeof x.day!=='number')throw new Error('bad');if(!confirm('ذخیره فعلی با فایل انتخاب‌شده جایگزین شود؟'))return;G={...initial(),...x,levels:{...initial().levels,...(x.levels||{})}};autosave();render();toast('بازی از فایل پشتیبان بازیابی شد.')}catch(err){toast('فایل پشتیبان معتبر نیست.')}};reader.readAsText(f);e.target.value=''}
 function backup(){let blob=new Blob([JSON.stringify(G,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='shah-iran-save.json';a.click();URL.revokeObjectURL(a.href);toast('فایل پشتیبان آماده شد.')}
 function newGame(){if(!confirm('بازی فعلی پاک و از ابتدا آغاز شود؟'))return;G=initial();autosave();document.getElementById('end').classList.remove('show');render();toast('حکومت تازه آغاز شد.')}
 function init(){if(!G.events.length){log('آغاز سلطنت','۲۰ شهریور ۱۳۲۰؛ در این سناریوی تاریخ جایگزین، شاهی خیالی در شرایط بحرانی به سلطنت رسیده است. این نقطه شروع، فرض داستانی بازی است.');log('وضعیت تاریخی آغاز بازی','ایران درگیر بحران اشغال و فشار خارجی است؛ شرایط عمومی بر پایه فضای تاریخی دوره طراحی شده است.')}render();autosave()}
