@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="theme-color" content="#171511">
-<title>شاه ایران | سرنوشت یک سلطنت - نسخه ۱۰.۱ دفتر شاه</title>
+<title>شاه ایران | سرنوشت یک سلطنت - نسخه ۱۱ دفتر شاه</title>
 <style>
 :root{
   --gold:#c7a45d;--gold2:#e6cc91;--ink:#211d17;--muted:#a99d87;
@@ -234,7 +234,7 @@ input,select,textarea{
   <header class="top">
     <div>
       <div class="brand">شاه ایران: سرنوشت یک سلطنت</div>
-      <div class="subtitle">نسخه ۱۰.۱ · دفتر کار شاهنشاهی و ساختار داخلی (آغاز: شهریور ۱۳۲۰)</div>
+      <div class="subtitle">نسخه ۱۱ · دفتر کار شاهنشاهی و ساختار داخلی (آغاز: شهریور ۱۳۲۰)</div>
     </div>
     <div class="topright">
       <div class="date" id="date">۲۰ شهریور ۱۳۲۰</div>
@@ -281,7 +281,7 @@ input,select,textarea{
   </section>
 
   <div class="footer">
-    <span>نسخه ۱۰.۱ · روزنامه پویا، اقتصاد متعادل و چالش‌های گسترده‌تر، ۱۵ فرمان شاه، چالش‌های حکومتی و اقتصاد پویا</span>
+    <span>نسخه ۱۱ · روزنامه پویا، اقتصاد متعادل و چالش‌های گسترده‌تر، ۱۵ فرمان شاه، چالش‌های حکومتی و اقتصاد پویا</span>
     <span>ذخیره خودکار در مرورگر فعال است</span>
   </div>
 </div>
@@ -319,8 +319,9 @@ input,select,textarea{
 <script>
 'use strict';
 
-const KEY = 'shah_iran_v10';
-const LEGACY_KEYS = ['shah_iran_v2_domestic'];
+const KEY = 'shah_iran_v11';
+const LEGACY_KEYS = ['shah_iran_v10','shah_iran_v2_domestic'];
+// v11 reads the v10 save as a one-time migration source.
 let reportSeq = 0;
 
 /* ================= سیستم صدا و موزیک ================= */
@@ -570,6 +571,14 @@ const initial = () => ({
   stability: 62, trust: 48, army: 58, employment: 61, food: 55, health: 52,
   management: 'متعادل', prime: 'محمدعلی فروغی',
   parliament: 51, opposition: 39, governmentSupport: 48, pressFreedom: 35,
+  politics: { factions: [
+    {id:'court',name:'دربار و سلطنت‌طلبان',influence:62,support:68,cohesion:72,stance:'حامی سلطنت'},
+    {id:'reform',name:'اصلاح‌طلبان',influence:38,support:52,cohesion:58,stance:'اصلاحات تدریجی'},
+    {id:'national',name:'ملی‌گرایان',influence:48,support:55,cohesion:64,stance:'استقلال و منافع ملی'},
+    {id:'conservative',name:'محافظه‌کاران',influence:52,support:61,cohesion:70,stance:'حفظ ساختار سنتی'},
+    {id:'left',name:'چپ‌گرایان و کارگری',influence:34,support:43,cohesion:49,stance:'حقوق کار و عدالت اجتماعی'},
+    {id:'landed',name:'اشراف و زمین‌داران',influence:43,support:57,cohesion:62,stance:'حفظ منافع اقتصادی'}
+  ], primeSupport:58, courtSupport:65, armyAlignment:58, parliamentAutonomy:48, legitimacy:58, monarchPower:58, lastIncidentDay:-999, incidents:[], dossiers:[], coalition:null, primeConfidence:58, reformMandate:0 },
   projects: [], orders: [], events: [], laws: [],
   parliamentBills: [], parliamentVotes: [], partyVotes: [],
   contracts: [], activeContracts: [],
@@ -643,7 +652,7 @@ function normalizeState(parsed) {
   const base = initial();
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('ذخیره نامعتبر');
   const z = {...base, ...parsed};
-  const objectKeys = ['levels','partyMood','people','foodSystem','healthSystem','educationSystem','housing','tech','election','banking','demographics','incomeLedger'];
+  const objectKeys = ['levels','partyMood','people','foodSystem','healthSystem','educationSystem','housing','tech','election','banking','demographics','incomeLedger','politics'];
   objectKeys.forEach(k => { z[k] = {...base[k], ...(parsed[k] && typeof parsed[k] === 'object' && !Array.isArray(parsed[k]) ? parsed[k] : {})}; });
   const arrayKeys = ['projects','orders','events','laws','parliamentBills','parliamentVotes','partyVotes','contracts','activeContracts','activeCrises','articles','periodReports','notifications','ministerReports','investigations','courtCases','petitions','cabinetMinutes','royalDiary','ministers','regions','newspapers'];
   arrayKeys.forEach(k => { z[k] = Array.isArray(parsed[k]) ? parsed[k].filter(x => x && typeof x === 'object' && !Array.isArray(x)) : base[k].map(x => x && typeof x === 'object' ? {...x} : x); });
@@ -651,6 +660,10 @@ function normalizeState(parsed) {
   z.banking.banks = Array.isArray(z.banking.banks) ? z.banking.banks.filter(x=>x&&typeof x==='object').map(x=>({...x})) : base.banking.banks.map(x => ({...x}));
   z.election.seats = z.election.seats && typeof z.election.seats==='object' ? z.election.seats : {...base.election.seats};
   z.incomeLedger = {...base.incomeLedger,...z.incomeLedger};
+  z.politics = {...base.politics,...(parsed.politics && typeof parsed.politics==='object' ? parsed.politics : {})};
+  z.politics.factions = Array.isArray(z.politics.factions) ? z.politics.factions.filter(f=>f&&typeof f==='object'&&!Array.isArray(f)).map(f=>({...((base.politics.factions||[]).find(x=>x.id===f.id)||{}),...f})).filter(f=>f.id) : base.politics.factions.map(f=>({...f}));
+  ['primeSupport','courtSupport','armyAlignment','parliamentAutonomy','legitimacy','monarchPower','primeConfidence','reformMandate'].forEach(k=>{const n=Number(z.politics[k]);z.politics[k]=Number.isFinite(n)?Math.max(0,Math.min(100,n)):base.politics[k];});
+  z.politics.incidents=Array.isArray(z.politics.incidents)?z.politics.incidents:[]; z.politics.dossiers=Array.isArray(z.politics.dossiers)?z.politics.dossiers:[];
   z.banking.loans = Array.isArray(z.banking.loans) ? z.banking.loans : [];
   z.banking.bonds = Array.isArray(z.banking.bonds) ? z.banking.bonds : [];
   z.tech.project = z.tech.project && typeof z.tech.project === 'object' ? z.tech.project : null;
@@ -737,6 +750,7 @@ const DESK_TILES = [
   {key: 'economy', icon: '💰', title: 'خزانه و اقتصاد', sub: 'بودجه، پروژه‌ها و تورم', kind: 'kind-dossier'},
   {key: 'government', icon: '🏛️', title: 'دولت و وزیران', sub: 'کابینه، فساد و استیضاح', kind: 'kind-dossier'},
   {key: 'cabinet', icon: '🗂️', title: 'هیئت دولت', sub: 'جلسات و هماهنگی', kind: 'kind-dossier'},
+  {key: 'politics', icon: '♟️', title: 'موازنه قدرت', sub: 'جناح‌ها، دربار و بحران سیاسی', kind: 'kind-dossier'},
   {key: 'parliament', icon: '📚', title: 'مجلس و احزاب', sub: 'لوایح، رأی‌گیری و موضع احزاب', kind: 'kind-scroll'},
   {key: 'elections', icon: '🗳️', title: 'انتخابات مجلس', sub: 'کرسی‌ها و رقابت احزاب', kind: 'kind-scroll'},
   {key: 'army', icon: '🎖️', title: 'ارتش و امنیت', sub: 'وفاداری، پادگان‌ها و نظم', kind: 'kind-map'},
@@ -1252,6 +1266,7 @@ function openPanel(key) {
     economy: ['خزانه، اقتصاد و تورم', panelEconomy],
     government: ['دولت، وزیران و استیضاح', panelGovernment],
     cabinet: ['جلسات هیئت دولت', panelCabinet],
+    politics: ['موازنه قدرت؛ تاج و سیاست', panelPolitics],
     parliament: ['مجلس شورای ملی و رأی‌گیری احزاب', panelParliament],
     elections: ['انتخابات و احزاب', panelElections],
     army: ['ارتش و امنیت کشور', panelArmy],
@@ -1335,6 +1350,106 @@ function contractAction(i, a) {
     log('پذیرش قرارداد', `قرارداد «${c.title}» امضا شد.`);
   }
   autosave(); render(); openPanel('economy');
+}
+
+function calculateMonarchPower() {
+  const p=G.politics, f=p.factions||[];
+  const parliament=(G.election.seats||{});
+  const govSeats=Object.entries(parliament).reduce((a,[k,v])=>a+((k.includes('محافظه')||k.includes('مستقل')||k.includes('سلطنت'))?Number(v):0),0);
+  const parliamentFactor=govSeats?Math.min(100,govSeats):G.governmentSupport;
+  const score=0.20*p.armyAlignment+0.17*p.courtSupport+0.16*p.primeSupport+0.15*parliamentFactor+0.17*p.legitimacy+0.15*(100-p.parliamentAutonomy);
+  p.monarchPower=Math.max(0,Math.min(100,Math.round(score)));
+  return p.monarchPower;
+}
+function politicalFaction(id){return (G.politics.factions||[]).find(f=>f.id===id);}
+function politicalChange(id,field,delta){const f=politicalFaction(id);if(f)f[field]=Math.max(0,Math.min(100,(Number(f[field])||0)+delta));}
+function politicalIncident(title,desc,kind='تنش سیاسی'){
+  const item={id:'pol_'+G.day+'_'+Math.random().toString(36).slice(2,7),day:G.day,date:dateText(),title,desc,kind,status:'در انتظار تصمیم'};
+  G.politics.incidents.unshift(item); if(G.politics.incidents.length>30)G.politics.incidents.length=30;
+  G.politics.lastIncidentDay=G.day; log('پرونده سیاسی: '+title,desc); return item;
+}
+function runPoliticalTurn(){
+  const p=G.politics; if(!p)return;
+  // پویایی حمایت جناح‌ها بر اساس وضعیت واقعی کشور
+  politicalChange('left','support',G.inflation>22?0.35:-0.08);
+  politicalChange('landed','support',G.laws.some(l=>l.active&&/مالیات|زمین/.test(l.name))?-0.25:0.02);
+  politicalChange('reform','support',G.trust<40?0.22:(G.pressFreedom>55?0.12:0));
+  politicalChange('court','support',G.army>65?0.12:-0.08);
+  // انسجام و نفوذ جناح‌ها هم با عملکردشان و شرایط کشور تغییر می‌کند.
+  p.factions.forEach(f=>{
+    const support=Number(f.support)||50;
+    f.cohesion=Math.max(0,Math.min(100,f.cohesion+(support-50)*0.006-(support<30?0.12:0)));
+    const pressure=(f.id==='left'?(G.inflation>22?0.18:0):f.id==='reform'?(G.pressFreedom>50?0.10:0):f.id==='court'?(G.army>60?0.12:0):f.id==='landed'?(G.employment<45?0.08:0):f.id==='national'?(G.trust<40?0.10:0):0);
+    f.influence=Math.max(0,Math.min(100,f.influence+pressure+(f.cohesion-50)*0.002));
+  });
+  p.armyAlignment=Math.max(0,Math.min(100,p.armyAlignment+(G.army-55)*0.012+(G.prime=== 'محمدعلی فروغی'?0.04:0)));
+  p.legitimacy=Math.max(0,Math.min(100,p.legitimacy+(G.trust-50)*0.009+(G.stability-50)*0.006));
+  p.primeConfidence=Math.max(0,Math.min(100,p.primeConfidence+(p.primeSupport-50)*0.018+(G.governmentSupport-50)*0.012));
+  p.primeSupport=Math.max(0,Math.min(100,p.primeSupport+(G.governmentSupport-50)*0.018-(G.opposition-60)*0.012));
+  p.courtSupport=Math.max(0,Math.min(100,p.courtSupport+(((G.ministers.find(m=>m.dept==='دربار')?.loyalty)||55)-55)*0.006));
+  const power=calculateMonarchPower();
+  // رویدادهای سیاسی با فاصله زمانی و سقف پرونده فعال؛ نه رویدادهای تصادفی پشت سر هم
+  const pending=p.incidents.filter(x=>x.status==='در انتظار تصمیم').length;
+  if(G.day-p.lastIncidentDay>=45 && pending<2 && G.day>20){
+    const r=Math.random();
+    if(p.primeConfidence<38 || p.primeSupport<35) politicalIncident('اختلاف در کابینه',`چند وزیر از موضع ${G.prime} فاصله گرفته‌اند و نخست‌وزیر برای ادامه کار خواهان حمایت روشن شاه شده است.`,'کابینه');
+    else if(power<38 || p.legitimacy<35) politicalIncident('افزایش مطالبه محدود شدن اختیارات سلطنت','گروهی از نمایندگان و چهره‌های سیاسی خواهان تعیین حدود روشن‌تر اختیارات شاه شده‌اند.','مشروعیت');
+    else if(G.opposition>62 && r<0.72) politicalIncident('ائتلاف مخالفان در مجلس','چند فراکسیون منتقد برای هماهنگی در رأی‌گیری‌های آینده گفت‌وگو کرده‌اند.','مجلس');
+    else if(G.trust<42 && r<0.78) politicalIncident('انتشار شایعه درباره دربار','چند روزنامه درباره اختلاف در دربار گزارش‌هایی منتشر کرده‌اند؛ صحت خبرها هنوز روشن نیست.','رسانه');
+    else if(r<0.55) politicalIncident('درخواست امتیاز از سوی یک جناح','رهبران یکی از جناح‌های بانفوذ برای حمایت از برنامه دولت، خواهان امتیاز و مذاکره شده‌اند.','ائتلاف');
+  }
+  if(power<30){G.stability=Math.max(0,G.stability-0.18);G.governmentSupport=Math.max(0,G.governmentSupport-0.12);}
+  if(p.primeConfidence<25){G.stability=Math.max(0,G.stability-0.12);}
+}
+function politicalAction(action){
+  const p=G.politics, power=calculateMonarchPower();
+  if(action==='negotiate'){
+    if(G.treasury<250000){uiAlert('کمبود خزانه','برای مذاکره و امتیاز سیاسی ۲۵۰٬۰۰۰ تومان لازم است.');return;}
+    G.treasury-=250000; p.primeSupport=Math.min(100,p.primeSupport+7); p.primeConfidence=Math.min(100,p.primeConfidence+5); G.governmentSupport=Math.min(100,G.governmentSupport+2);
+    politicalChange('reform','support',3); log('توافق سیاسی با نخست‌وزیر','شاه با نخست‌وزیر به توافق رسید و حمایت کابینه تقویت شد.');
+  } else if(action==='replacePrime'){
+    if(power<42){uiAlert('محدودیت سیاسی','نفوذ فعلی شاه برای برکناری کم‌هزینه نخست‌وزیر کافی نیست؛ ابتدا حمایت دربار، ارتش یا مجلس را تقویت کنید.');return;}
+    const choices=['محمدعلی فروغی','علی سهیلی','احمد قوام','عبدالحسین هژیر']; const old=G.prime; G.prime=choices[(choices.indexOf(G.prime)+1)%choices.length];
+    p.primeSupport=Math.max(18,p.primeSupport-15);p.primeConfidence=48;G.governmentSupport=Math.max(15,G.governmentSupport-5);G.stability=Math.max(0,G.stability-2.5);
+    politicalIncident('برکناری نخست‌وزیر',`${old} برکنار شد و ${G.prime} مأمور تشکیل دولت شد. واکنش مجلس و جناح‌ها در روزهای آینده مشخص می‌شود.`,'تغییر دولت');
+  } else if(action==='concede'){
+    p.parliamentAutonomy=Math.min(100,p.parliamentAutonomy+8);G.parliament=Math.min(100,G.parliament+3);G.trust=Math.min(100,G.trust+2);G.governmentSupport=Math.min(100,G.governmentSupport+3);
+    politicalChange('reform','support',5);politicalChange('national','support',2);log('پذیرش مصالحه پارلمانی','شاه بخشی از اختیار خود را به روند پارلمانی واگذار کرد؛ اعتماد و همکاری مجلس افزایش یافت.');
+  } else if(action==='pressure'){
+    if(power<55){uiAlert('نفوذ ناکافی','برای اعمال فشار سیاسی، قدرت مؤثر شاه باید دست‌کم ۵۵ باشد.');return;}
+    p.parliamentAutonomy=Math.max(0,p.parliamentAutonomy-7);G.governmentSupport=Math.max(0,G.governmentSupport-2);G.opposition=Math.min(100,G.opposition+4);G.trust=Math.max(0,G.trust-2);
+    politicalChange('court','support',3);politicalChange('reform','support',-5);log('اعمال فشار بر مجلس','شاه از نفوذ دربار برای پیشبرد تصمیم خود استفاده کرد؛ مخالفان واکنش نشان دادند.');
+  } else if(action==='speech'){
+    G.trust=Math.min(100,G.trust+2);p.legitimacy=Math.min(100,p.legitimacy+3);G.governmentSupport=Math.min(100,G.governmentSupport+1.5);log('پیام عمومی شاه','شاه در سخنرانی عمومی بر ثبات، قانون و مسئولیت دولت تأکید کرد.');
+  } else if(action==='investigate'){
+    if(G.treasury<120000){uiAlert('کمبود خزانه','برای بررسی محرمانه ۱۲۰٬۰۰۰ تومان لازم است.');return;}
+    G.treasury-=120000;const f=p.factions[Math.floor(Math.random()*p.factions.length)];const truthful=Math.random()<0.68;
+    p.dossiers.unshift({date:dateText(),day:G.day,title:'گزارش محرمانه درباره '+f.name,body:truthful?`گزارش‌ها از اختلاف داخلی و کاهش انسجام در ${f.name} حکایت دارند.`:`اطلاعات دریافتی درباره ${f.name} متناقض است و احتمال شایعه یا گزارش جهت‌دار وجود دارد.`,reliable:truthful});
+    if(p.dossiers.length>20)p.dossiers.length=20;log('گزارش محرمانه دربار','یک گزارش اطلاعاتی درباره یکی از جناح‌ها دریافت شد.');
+  }
+  calculateMonarchPower(); clamp(); autosave(); render(); openPanel('politics');
+}
+function resolvePoliticalIncident(id,choice){
+  const x=G.politics.incidents.find(i=>i.id===id&&i.status==='در انتظار تصمیم');if(!x)return;
+  const p=G.politics;
+  if(choice==='talk') {p.primeSupport=Math.min(100,p.primeSupport+5);p.primeConfidence=Math.min(100,p.primeConfidence+4);G.governmentSupport=Math.min(100,G.governmentSupport+2);G.treasury-=Math.min(Math.max(0,G.treasury),100000);}
+  else if(choice==='concede'){p.parliamentAutonomy=Math.min(100,p.parliamentAutonomy+5);G.trust=Math.min(100,G.trust+2);politicalChange('reform','support',3);}
+  else if(choice==='assert'){if(calculateMonarchPower()<50){uiAlert('نفوذ ناکافی','قدرت فعلی شاه برای برخورد قاطع کافی نیست.');return;}p.parliamentAutonomy=Math.max(0,p.parliamentAutonomy-4);G.trust=Math.max(0,G.trust-2);G.opposition=Math.min(100,G.opposition+3);}
+  else if(choice==='dismiss'){G.stability=Math.max(0,G.stability-1.5);G.trust=Math.max(0,G.trust-1);}
+  x.status='رسیدگی‌شده';x.decision=choice;log('تصمیم درباره پرونده سیاسی',`پرونده «${x.title}» با تصمیم شاه رسیدگی شد.`);clamp();autosave();render();openPanel('politics');
+}
+function panelPolitics(){
+  const p=G.politics,power=calculateMonarchPower();
+  const level=power>=75?'شاه مقتدر':power>=58?'شاه بانفوذ':power>=40?'قدرت متوازن':power>=25?'شاه محدود':'بحران اقتدار سلطنت';
+  const factionCards=p.factions.map(f=>boxCard(esc(f.name),`<p>موضع: ${esc(f.stance)}</p>${bar('نفوذ',f.influence)}${bar('حمایت از سلطنت',f.support)}${bar('انسجام داخلی',f.cohesion)}`)).join('');
+  const pending=p.incidents.filter(x=>x.status==='در انتظار تصمیم');
+  return panelHeading('قدرت شاه ثابت نیست؛ ارتش، دربار، مجلس، نخست‌وزیر، مشروعیت و انسجام جناح‌ها هر دوره موازنه را تغییر می‌دهند.')+
+  `<div class="cards">${boxCard('قدرت مؤثر شاه',`<p style="font-size:23px;font-weight:bold">${power} از ۱۰۰</p>${bar(level,power)}<p>مشروعیت سلطنت: ${score(p.legitimacy)} · همسویی ارتش: ${score(p.armyAlignment)}</p><p>حمایت دربار: ${score(p.courtSupport)} · استقلال مجلس: ${score(p.parliamentAutonomy)}</p>`)}${boxCard('وضعیت نخست‌وزیر',`<p><b>${esc(G.prime)}</b></p><p>حمایت نخست‌وزیر: ${score(p.primeSupport)} · اعتماد به ادامه کار: ${score(p.primeConfidence)}</p><p>حمایت دولت در مجلس: ${score(G.governmentSupport)}</p>`)}</div>
+  <h3 class="v08-section-title">اقدامات شاه</h3><div class="cards">${boxCard('مدیریت دولت',`<div class="actions"><button class="action" onclick="politicalAction('negotiate')">مذاکره با نخست‌وزیر (۲۵۰٬۰۰۰ تومان)</button><button class="action alt" onclick="politicalAction('replacePrime')">عزل و جایگزینی نخست‌وزیر</button></div>`)}${boxCard('رابطه با مجلس و مردم',`<div class="actions"><button class="action" onclick="politicalAction('concede')">مصالحه با مجلس</button><button class="action red" onclick="politicalAction('pressure')">اعمال فشار بر مجلس</button><button class="action alt" onclick="politicalAction('speech')">سخنرانی عمومی شاه</button></div>`)}${boxCard('اطلاعات دربار',`<button class="action" onclick="politicalAction('investigate')">درخواست گزارش محرمانه (۱۲۰٬۰۰۰ تومان)</button>`)}</div>
+  <h3 class="v08-section-title">جناح‌ها و گروه‌های بانفوذ</h3><div class="cards">${factionCards}</div>
+  <h3 class="v08-section-title">پرونده‌های سیاسی فعال (${pending.length})</h3><div class="list">${pending.map(x=>`<div class="rowitem"><strong>${esc(x.title)} · ${esc(x.kind)}</strong><p>${esc(x.desc)}</p><div class="actions"><button class="action" onclick="resolvePoliticalIncident('${x.id}','talk')">مذاکره و توافق</button><button class="action alt" onclick="resolvePoliticalIncident('${x.id}','concede')">امتیاز و مصالحه</button><button class="action red" onclick="resolvePoliticalIncident('${x.id}','assert')">موضع قاطع شاه</button><button class="action alt" onclick="resolvePoliticalIncident('${x.id}','dismiss')">نادیده گرفتن</button></div></div>`).join('')||'<div class="rowitem">پرونده سیاسی فعالی وجود ندارد. با گذشت زمان و تغییر شرایط کشور، پرونده‌های تازه شکل می‌گیرند.</div>'}</div>
+  <h3 class="v08-section-title">گزارش‌های محرمانه</h3><div class="list">${p.dossiers.slice(0,8).map(d=>`<div class="rowitem"><strong>${esc(d.title)} · ${esc(d.date)}</strong><p>${esc(d.body)}</p><small>${d.reliable?'اعتبار گزارش: نسبتاً بالا':'اعتبار گزارش: نامطمئن'}</small></div>`).join('')||'<div class="rowitem">هنوز گزارشی دریافت نشده است.</div>'}</div>
+  <h3 class="v08-section-title">تاریخچه تصمیم‌های سیاسی</h3><div class="list">${p.incidents.slice(0,8).map(x=>`<div class="rowitem"><strong>${esc(x.title)}</strong><p>${esc(x.date)} · ${esc(x.status)}${x.decision?' · تصمیم: '+esc(x.decision):''}</p></div>`).join('')||'<div class="rowitem">هنوز رویدادی ثبت نشده است.</div>'}</div>`;
 }
 
 function panelGovernment() {
@@ -2050,6 +2165,7 @@ function publishNewspaperReports() {
 
 function simulateSingleDay() {
   addOneDay();
+  if (G.day % 15 === 0) runPoliticalTurn();
 
   // ۱. اقتصاد: درآمد محدودتر، هزینه اداره کشور واقعی‌تر و بودجه مستعد کسری
   const fm = G.ministers.find(m => m.dept === 'مالیه');
@@ -2277,7 +2393,7 @@ function backup() {
   const blob = new Blob([JSON.stringify(G, null, 2)], {type: 'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `shah-iran-v10-day${G.day}.json`;
+  a.download = `shah-iran-v11-day${G.day}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
   toast('فایل پشتیبان دانلود شد.');
