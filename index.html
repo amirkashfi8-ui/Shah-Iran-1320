@@ -1257,6 +1257,7 @@ function openPanel(key) {
   document.getElementById('panelBody').innerHTML = map[key][1]();
   document.getElementById('overlay').classList.add('show');
   if (key === 'laws') refreshLawOptions();
+  if (key === 'orders') showOrderPreview();
 }
 function closePanel() { AudioEngine.sfxClick(); document.getElementById('overlay').classList.remove('show'); }
 function outsideClose(e) { if (e.target.id === 'overlay') closePanel(); }
@@ -1811,6 +1812,70 @@ function newspaperAction(i, a) {
   clamp(); autosave(); render(); openPanel('press');
 }
 
+
+function seedInitialPressArticles() {
+  const sampleHeadlines = [
+    {paperId: 'paper_0', headline: 'آغاز دوره جدید در دفتر شاهنشاهی و تأکید بر ثبات داخلی', body: 'گزارش‌های رسمی از آغاز کار دربار با اولویت کنترل قیمت‌ها، تقویت نظم و هماهنگی وزارتخانه‌ها خبر می‌دهد.'},
+    {paperId: 'paper_1', headline: 'پرسش‌های معیشتی و انتظارات مردم از اصلاحات واقعی', body: '«ندای ملت» در شماره امروز به دغدغه‌های معیشتی، نرخ نان و لزوم شفافیت در اداره امور کشور پرداخته است.'},
+    {paperId: 'paper_2', headline: 'آینده مجلس، احزاب و نقش اصلاحات ملی در کشور', body: '«صدای وطن» درباره توازن قوا، نقش فراکسیون‌ها و برنامه‌های عمرانی در سال‌های پیش رو بحث کرده است.'},
+    {paperId: 'paper_4', headline: 'رصد بازار، تورم و وضعیت خزانه در آغاز دوره', body: '«بازار ایران» وضعیت خزانه، نرخ تورم و نیاز به سرمایه‌گذاری در راه‌آهن، صنایع و کشاورزی را بررسی کرده است.'}
+  ];
+  sampleHeadlines.forEach((h, idx) => {
+    const p = G.newspapers.find(x => x.id === h.paperId) || G.newspapers[idx % G.newspapers.length];
+    G.articles.push({
+      id: 'art_init_' + idx,
+      newspaperId: p.id,
+      newspaper: p.name,
+      headline: h.headline,
+      body: h.body,
+      day: 0
+    });
+  });
+}
+
+function publishDailyPressUpdate() {
+  const activePapers = G.newspapers.filter(n => n.active);
+  if (!activePapers.length) return;
+  const pickPaper = activePapers[G.day % activePapers.length];
+  const latestEv = G.events[0];
+
+  let headline = '';
+  let body = '';
+
+  if (G.activeCrises.length > 0) {
+    const cr = G.activeCrises[0];
+    headline = `گزارش ویژه «${pickPaper.name}» از بحران: ${cr.title}`;
+    body = `${cr.desc} (مرحله ${cr.stage} از ۳ · روز ${G.day} سلطنت).`;
+    pickPaper.trust = Math.max(10, pickPaper.trust - 0.15);
+  } else if ((G.politicalChallenges || []).length > 0) {
+    const ch = G.politicalChallenges[0];
+    headline = `واکنش مطبوعات به چالش سیاسی: ${ch.title}`;
+    body = `${ch.desc} (به‌روزرسانی روز ${G.day}).`;
+  } else if (G.inflation > 22) {
+    headline = `هشدار «${pickPaper.name}» درباره فشار تورم ${score(G.inflation)} درصدی`;
+    body = `افزایش هزینه‌ها و وضعیت معیشت در روز ${G.day} محور گفت‌وگوی بازار و خانواده‌هاست.`;
+  } else if (latestEv) {
+    headline = `${latestEv.title} — گزارش روز ${G.day}`;
+    body = `${latestEv.desc} (منتشرشده در «${pickPaper.name}»).`;
+  } else {
+    headline = `مرور تحولات داخلی کشور در روز ${G.day}`;
+    body = `خزانه ${fmt(G.treasury)} تومان، ثبات ${score(G.stability)} و اعتماد عمومی ${score(G.trust)} گزارش شد.`;
+  }
+
+  // جلوگیری از تکراری بودن مطلق تیتر در همان روز
+  if (!G.articles.some(a => a.day === G.day && a.newspaperId === pickPaper.id)) {
+    G.articles.unshift({
+      id: 'art_d' + G.day + '_' + (++reportSeq),
+      newspaperId: pickPaper.id,
+      newspaper: pickPaper.name,
+      headline,
+      body,
+      day: G.day
+    });
+    if (G.articles.length > 80) G.articles.pop();
+  }
+}
+
 const TECH_CATALOG = [
   {id: 'radio', name: 'شبکه رادیویی سراسری', year: 1320, level: 0, desc: 'اطلاع‌رسانی عمومی در سراسر کشور'},
   {id: 'telecom', name: 'مراکز مخابراتی و تلفن', year: 1323, level: 1, desc: 'ارتباط سریع‌تر میان شهرها و وزارتخانه‌ها'},
@@ -1886,19 +1951,125 @@ function panelLaws() {
     <div class="list">${G.laws.length ? G.laws.map((l, i) => `<div class="rowitem"><strong>${esc(l.name)}</strong><p>مسیر: ${esc(l.route)} · وضعیت: <b>${esc(l.status)}</b> ${l.status === 'در حال استقرار' ? `(${l.daysLeft} روز)` : ''}</p><span class="royal-stamp">مهر سلطنتی ثبت شد</span>${l.status !== 'لغوشده' ? `<div class="actions"><button class="action alt" onclick="repealLaw(${i})">لغو قانون</button></div>` : ''}</div>`).join('') : '<div class="rowitem">قانونی ثبت نشده است.</div>'}</div>`;
 }
 
+const ROYAL_ORDERS = {
+  bread: {
+    label: 'تأمین اضطراری نان (۶۰۰٬۰۰۰ تومان)',
+    cost: 600000,
+    target: 'وزارت کشاورزی',
+    desc: 'توزیع سریع غله و نان؛ ممکن است در بازار آزاد چالش احتکار و گران‌فروشی ایجاد کند.'
+  },
+  tax: {
+    label: 'بخشش مالیاتی عمومی (۷۰۰٬۰۰۰ تومان)',
+    cost: 700000,
+    target: 'وزارت مالیه',
+    desc: 'محبوبیت در میان بازاریان بالا می‌رود، اما کسری درآمد و چالش مالی با فراکسیون‌های مجلس ایجاد می‌کند.'
+  },
+  release: {
+    label: 'عفو عمومی و آزادی فعالان سیاسی',
+    cost: 0,
+    target: 'وزارت دادگستری',
+    desc: 'اعتماد عمومی و فضای مطبوعات را باز می‌کند، ولی ممکن است چالش اعتراضات خیابانی و تظاهرات سیاسی را فعال کند.'
+  },
+  arrest: {
+    label: 'حکومت نظامی و برخورد امنیتی قاطع',
+    cost: 0,
+    target: 'شهربانی کل و وزارت جنگ',
+    desc: 'نظم و ثبات فوری می‌آورد، اما چالش تنش با مجلس، نارضایتی روشنفکران و فشار مطبوعات را بالا می‌برد.'
+  },
+  dissolve_assembly_pressure: {
+    label: 'فرمان انضباط پارلمانی و مهار فراکسیون‌های تندرو',
+    cost: 450000,
+    target: 'نخست‌وزیر و وزارت کشور',
+    desc: 'فشار اپوزیسیون مجلس را موقتاً می‌شکند، اما چالش بحران قانون اساسی و تقابل احزاب را رقم می‌زند.'
+  },
+  anti_hoard_raid: {
+    label: 'فرمان تفتیش انبارها و توقیف احتکارگران (۳۵۰٬۰۰۰ تومان)',
+    cost: 350000,
+    target: 'وزارت کشور و دادگستری',
+    desc: 'قیمت نان و بازار را کنترل می‌کند، ولی چالش اعتصاب اصناف و بدبینی بازاریان را به دنبال دارد.'
+  },
+  purge_corrupt: {
+    label: 'فرمان پاکسازی و تعلیق مسئولان پرحاشیه (۵۰۰٬۰۰۰ تومان)',
+    cost: 500000,
+    target: 'دفتر بازرسی و دادگستری',
+    desc: 'فساد اداری را کاهش می‌دهد، اما چالش نارضایتی در بدنه اداری و افت وفاداری برخی وزیران را ایجاد می‌کند.'
+  },
+  martial_curfew: {
+    label: 'برقراری منع آمدوشد شبانه در پایتخت و شهرهای بزرگ',
+    cost: 250000,
+    target: 'وزارت جنگ و شهربانی',
+    desc: 'جلوی ناآرامی شبانه را می‌گیرد، اما چالش نارضایتی خانواده‌های شهری و اعتصاب کارگری را فعال می‌کند.'
+  }
+};
+
+function showOrderPreview() {
+  const sel = document.getElementById('orderType');
+  const box = document.getElementById('orderPreview');
+  if (!sel || !box) return;
+  const cfg = ROYAL_ORDERS[sel.value];
+  if (!cfg) return;
+  box.innerHTML = `<b>مسئول اجرا:</b> ${esc(cfg.target)}<br>${esc(cfg.desc)}`;
+}
+
 function panelOrders() {
-  return panelHeading('صدور فرمان‌های فوری شاه و پیگیری اجرا.') +
-    `<div class="card"><h3>صدور فرمان فوری</h3>
-      <label class="field">نوع فرمان<select id="orderType">
-        <option value="bread">تأمین اضطراری نان (۶۰۰٬۰۰۰ تومان)</option>
-        <option value="tax">بخشش مالیاتی عمومی (۷۰۰٬۰۰۰ تومان)</option>
-        <option value="release">عفو زندانیان سیاسی</option>
-        <option value="arrest">برخورد امنیتی با ناآرامی‌ها</option>
+  const activeChallenges = G.politicalChallenges || [];
+  return panelHeading('صدور فرمان‌های فوری شاه؛ برخی فرمان‌ها علاوه بر اثر فوری، چالش‌های سیاسی و صنفی تازه‌ای به بازی اضافه می‌کنند.') +
+    (activeChallenges.length ? `<h3 class="v08-section-title">چالش‌های سیاسی و حکومتی فعال (${activeChallenges.length})</h3>
+    <div class="list">${activeChallenges.map((ch, idx) => `<div class="rowitem">
+      <strong>⚠️ ${esc(ch.title)} (مهلت: ${ch.daysLeft} روز)</strong>
+      <p>${esc(ch.desc)}</p>
+      <p>فشار فعلی: ثبات ${ch.stabilityHit} · اعتماد ${ch.trustHit}</p>
+      <div class="actions">
+        <button class="action" onclick="resolvePoliticalChallenge(${idx},'compromise')">سازش و حل چالش (${fmt(ch.cost)} تومان)</button>
+        <button class="action red" onclick="resolvePoliticalChallenge(${idx},'hardline')">مقاومت و فشار سیاسی</button>
+      </div>
+    </div>`).join('')}</div>` : '') +
+    `<div class="card" style="margin-top:10px"><h3>صدور فرمان فوری شاه</h3>
+      <label class="field">نوع فرمان<select id="orderType" onchange="showOrderPreview()">
+        ${Object.entries(ROYAL_ORDERS).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('')}
       </select></label>
+      <div id="orderPreview" class="alert"></div>
       <button class="action red" onclick="issueOrder()">صدور فرمان ملوکانه</button>
     </div>
     <h3 class="v08-section-title">دفتر فرمان‌ها</h3>
     <div class="list">${G.orders.length ? G.orders.map(o => `<div class="rowitem"><strong>${esc(o.title)}</strong><p>مسئول: ${esc(o.target)} · وضعیت: <b>${esc(o.status)}</b></p><p>${esc(o.result)}</p></div>`).join('') : '<div class="rowitem">فرمانی ثبت نشده است.</div>'}</div>`;
+}
+
+function addPoliticalChallenge(key, title, desc, cost, stabilityHit, trustHit) {
+  G.politicalChallenges = G.politicalChallenges || [];
+  if (G.politicalChallenges.some(c => c.key === key)) return;
+  G.politicalChallenges.unshift({
+    key, title, desc, cost,
+    stabilityHit: stabilityHit || 3,
+    trustHit: trustHit || 3,
+    daysLeft: 15
+  });
+  AudioEngine.sfxAlert();
+  log('چالش سیاسی جدید: ' + title, desc);
+}
+
+function resolvePoliticalChallenge(idx, mode) {
+  G.politicalChallenges = G.politicalChallenges || [];
+  const ch = G.politicalChallenges[idx];
+  if (!ch) return;
+  if (mode === 'compromise') {
+    if (G.treasury < ch.cost) { uiAlert('کمبود خزانه', 'موجودی خزانه برای حل مسالمت‌آمیز این چالش کافی نیست.'); return; }
+    AudioEngine.sfxStamp();
+    G.treasury -= ch.cost;
+    G.trust = Math.min(100, G.trust + 4);
+    G.stability = Math.min(100, G.stability + 3);
+    G.governmentSupport = Math.min(100, G.governmentSupport + 3);
+    log('حل چالش سیاسی: ' + ch.title, `با هزینه ${fmt(ch.cost)} تومان چالش فروکش کرد.`);
+    G.politicalChallenges.splice(idx, 1);
+  } else {
+    AudioEngine.sfxStamp();
+    G.opposition = Math.min(100, G.opposition + 4);
+    G.governmentSupport = Math.max(0, G.governmentSupport - 3);
+    G.trust = Math.max(0, G.trust - 3);
+    log('مقاومت در برابر چالش سیاسی: ' + ch.title, 'دربار کوتاه نیامد؛ تنش سیاسی با مخالفان ادامه یافت.');
+    G.politicalChallenges.splice(idx, 1);
+  }
+  clamp(); autosave(); render(); openPanel('orders');
 }
 
 function issueOrder() {
@@ -1907,24 +2078,70 @@ function issueOrder() {
     if (G.treasury < 600000) { uiAlert('کمبود خزانه', 'خزانه کافی نیست.'); return; }
     AudioEngine.sfxStamp();
     G.treasury -= 600000; G.food = Math.min(100, G.food + 6); G.foodSystem.grainStock += 120;
-    G.orders.unshift({title: 'تأمین اضطراری نان', target: 'وزارت کشاورزی', status: 'اجرا شد', result: 'غله اضطراری توزیع شد.'});
-    log('فرمان تأمین نان', 'ذخایر نان تقویت شد.');
+    addPoliticalChallenge('hoarding_ring', 'چالش شبکه احتکار و دلالی غله', 'با توزیع نان دولتی، دلالان بازار آزاد انبارها را قفل کرده و برای مجلس و اصناف فشار می‌آورند.', 550000, 2, 3);
+    G.orders.unshift({title: 'تأمین اضطراری نان', target: 'وزارت کشاورزی', status: 'اجرا شد', result: 'غله اضطراری توزیع شد؛ چالش احتکار دلالان فعال شد.'});
+    log('فرمان تأمین نان', 'ذخایر نان تقویت شد و چالش دلالی غله پدیدار شد.');
   } else if (type === 'tax') {
     if (G.treasury < 700000) { uiAlert('کمبود خزانه', 'خزانه کافی نیست.'); return; }
     AudioEngine.sfxStamp();
     G.treasury -= 700000; G.trust = Math.min(100, G.trust + 5); G.people['بازاریان'] = Math.min(100, G.people['بازاریان'] + 6);
-    G.orders.unshift({title: 'بخشش مالیاتی', target: 'وزارت مالیه', status: 'اجرا شد', result: 'مالیات اصناف بخشیده شد.'});
+    addPoliticalChallenge('budget_clash', 'چالش کسری بودجه و مطالبه مجلس', 'فراکسیون‌های مجلس خواستار شفافیت محل جبران مالیات بخشیده‌شده و افزایش سهم رفاه کارگران شده‌اند.', 650000, 2, 2);
+    G.orders.unshift({title: 'بخشش مالیاتی', target: 'وزارت مالیه', status: 'اجرا شد', result: 'مالیات اصناف بخشیده شد؛ چالش بودجه‌ای با مجلس شکل گرفت.'});
     log('فرمان بخشش مالیاتی', 'رضایت بازاریان افزایش یافت.');
   } else if (type === 'release') {
     AudioEngine.sfxStamp();
-    G.trust = Math.min(100, G.trust + 4); G.pressFreedom = Math.min(100, G.pressFreedom + 3);
-    G.orders.unshift({title: 'عفو زندانیان سیاسی', target: 'وزارت دادگستری', status: 'اجرا شد', result: 'زندانیان سیاسی آزاد شدند.'});
-    log('فرمان عفو', 'فضای سیاسی کمی آرام‌تر شد.');
+    G.trust = Math.min(100, G.trust + 4); G.pressFreedom = Math.min(100, G.pressFreedom + 4);
+    G.partyMood['چپ‌گراها'] = Math.min(100, (G.partyMood['چپ‌گراها'] || 40) + 6);
+    addPoliticalChallenge('street_rallies', 'چالش تجمعات و مطالبات فعالان سیاسی', 'پس از آزادی فعالان سیاسی، تشکل‌ها و روزنامه‌ها خواستار اصلاحات ساختاری و آزادی فعالیت حزبی شده‌اند.', 500000, 3, 2);
+    G.orders.unshift({title: 'عفو زندانیان سیاسی', target: 'وزارت دادگستری', status: 'اجرا شد', result: 'زندانیان سیاسی آزاد شدند؛ چالش تجمعات و مطالبات سیاسی آغاز شد.'});
+    log('فرمان عفو', 'فضای سیاسی باز شد و چالش تجمعات سیاسی شکل گرفت.');
   } else if (type === 'arrest') {
     AudioEngine.sfxAlert();
     G.stability = Math.min(100, G.stability + 4); G.trust = Math.max(0, G.trust - 5);
-    G.orders.unshift({title: 'برخورد امنیتی', target: 'شهربانی کل', status: 'اجرا شد', result: 'عوامل ناآرامی بازداشت شدند.'});
-    log('فرمان امنیتی', 'نظم برقرار شد اما اعتماد عمومی افت کرد.');
+    G.people['روشنفکران'] = Math.max(0, (G.people['روشنفکران'] || 40) - 6);
+    addPoliticalChallenge('majlis_interpellation', 'چالش تنش با مجلس و اعتراض مطبوعات', 'برخورد امنیتی باعث اعتراض نمایندگان منتقد و افزایش تیترهای انتقادی روزنامه‌ها شده است.', 600000, 4, 4);
+    G.orders.unshift({title: 'برخورد امنیتی', target: 'شهربانی کل', status: 'اجرا شد', result: 'نظم برقرار شد اما چالش تنش با مجلس و مطبوعات ایجاد شد.'});
+    log('فرمان امنیتی', 'نظم برقرار شد اما چالش سیاسی با مجلس بالا گرفت.');
+  } else if (type === 'dissolve_assembly_pressure') {
+    if (G.treasury < 450000) { uiAlert('کمبود خزانه', 'خزانه کافی نیست.'); return; }
+    AudioEngine.sfxStamp();
+    G.treasury -= 450000;
+    G.governmentSupport = Math.min(100, G.governmentSupport + 5);
+    G.opposition = Math.max(0, G.opposition - 5);
+    addPoliticalChallenge('constitutional_friction', 'چالش تقابل دربار و فراکسیون‌های مجلس', 'فشار بر نمایندگان منتقد باعث ائتلاف مخالفان و طرح پرسش‌های جدی در صحن مجلس شده است.', 700000, 4, 4);
+    G.orders.unshift({title: 'انضباط پارلمانی و مهار فراکسیون‌های تندرو', target: 'نخست‌وزیر و وزارت کشور', status: 'اجرا شد', result: 'فشار لحظه‌ای مخالفان کم شد ولی چالش تقابل با مجلس شکل گرفت.'});
+    log('فرمان انضباط پارلمانی', 'تنش میان دربار و فراکسیون‌های مجلس وارد مرحله چالشی شد.');
+  } else if (type === 'anti_hoard_raid') {
+    if (G.treasury < 350000) { uiAlert('کمبود خزانه', 'خزانه کافی نیست.'); return; }
+    AudioEngine.sfxStamp();
+    G.treasury -= 350000;
+    G.food = Math.min(100, G.food + 5);
+    G.inflation = Math.max(3, G.inflation - 2);
+    G.people['بازاریان'] = Math.max(0, (G.people['بازاریان'] || 50) - 5);
+    addPoliticalChallenge('bazaar_strike', 'چالش نارضایتی و اعتصاب اصناف و بازار', 'تفتیش انبارها قیمت‌ها را پایین آورد ولی باعث اعتراض و بستن حجره برخی کسبه شد.', 600000, 3, 3);
+    G.orders.unshift({title: 'تفتیش انبارها و مقابله با احتکار', target: 'وزارت کشور و دادگستری', status: 'اجرا شد', result: 'عرضه کالا بهبود یافت ولی چالش اعتراض بازار شکل گرفت.'});
+    log('فرمان مقابله با احتکار', 'انبارها بازرسی شدند و چالش نارضایتی بازار ایجاد شد.');
+  } else if (type === 'purge_corrupt') {
+    if (G.treasury < 500000) { uiAlert('کمبود خزانه', 'خزانه کافی نیست.'); return; }
+    AudioEngine.sfxStamp();
+    G.treasury -= 500000;
+    G.trust = Math.min(100, G.trust + 4);
+    G.ministers.forEach(m => {
+      m.corruption = Math.max(0, m.corruption - 8);
+      m.loyalty = Math.max(10, m.loyalty - 4);
+    });
+    addPoliticalChallenge('bureaucracy_resistance', 'چالش کندی اداری و مقاومت بدنه دیوان‌سالاری', 'تعلیق مدیران پرحاشیه فساد را کم کرد اما روند نامه‌نگاری و اجرای دستورها را در وزارتخانه‌ها کند کرده است.', 450000, 2, 2);
+    G.orders.unshift({title: 'پاکسازی و تعلیق مسئولان پرحاشیه', target: 'دفتر بازرسی و دادگستری', status: 'اجرا شد', result: 'فساد کاهش یافت ولی چالش کندی اداری در وزارتخانه‌ها ایجاد شد.'});
+    log('فرمان پاکسازی اداری', 'مسئولان پرحاشیه تعلیق شدند و چالش کندی اداری رخ داد.');
+  } else if (type === 'martial_curfew') {
+    if (G.treasury < 250000) { uiAlert('کمبود خزانه', 'خزانه کافی نیست.'); return; }
+    AudioEngine.sfxAlert();
+    G.treasury -= 250000;
+    G.stability = Math.min(100, G.stability + 5);
+    G.people['خانواده‌های شهری'] = Math.max(0, (G.people['خانواده‌های شهری'] || 50) - 5);
+    addPoliticalChallenge('curfew_unrest', 'چالش محدودیت رفت‌وآمد و نارضایتی شبانه', 'منع آمدوشد آرامش خیابان را حفظ کرد ولی رفت‌وآمد کارگران و کسبه شبانه را با چالش روبه‌رو ساخت.', 500000, 3, 3);
+    G.orders.unshift({title: 'منع آمدوشد شبانه', target: 'وزارت جنگ و شهربانی', status: 'اجرا شد', result: 'نظم شبانه برقرار شد ولی چالش نارضایتی رفت‌وآمد شکل گرفت.'});
+    log('فرمان منع آمدوشد شبانه', 'منع آمدوشد اجرا شد و چالش محدودیت شهری آغاز شد.');
   }
   clamp(); autosave(); render(); openPanel('orders');
 }
@@ -1977,10 +2194,28 @@ function simulateSingleDay() {
     G.people['خانواده‌های شهری'] -= 0.04;
   }
 
-  // ۲. وزیران، فساد و خطر استیضاح
-  G.ministers.forEach(m => {
-    if (m.corruption > 25) m.interpellationRisk = Math.min(100, m.interpellationRisk + 0.35);
-    if (m.performance < 45) m.interpellationRisk = Math.min(100, m.interpellationRisk + 0.25);
+  // ۲. وزیران: پویایی روزانه عملکرد، فساد، وفاداری و خطر استیضاح
+  G.ministers.forEach((m, idx) => {
+    const budgetBoost = m.budget > 0 ? Math.min(0.28, m.budget / 3500000) : 0;
+    const drift = (((G.day + idx * 3) % 5) - 2) * 0.06;
+    m.performance = Math.max(15, Math.min(100, Math.round((m.performance + budgetBoost + drift) * 10) / 10));
+    if (m.budget > 0) {
+      m.budget = Math.max(0, m.budget - 18000);
+      if (G.management !== 'مدیریت مستقیم' && m.corruption > 20) {
+        m.corruption = Math.min(95, Math.round((m.corruption + 0.05) * 10) / 10);
+      }
+    } else {
+      m.performance = Math.max(15, Math.min(100, Math.round((m.performance - 0.04) * 10) / 10));
+    }
+    if (G.management === 'مدیریت مستقیم') {
+      m.loyalty = Math.max(10, Math.min(100, Math.round((m.loyalty - 0.05) * 10) / 10));
+      m.corruption = Math.max(0, Math.round((m.corruption - 0.04) * 10) / 10));
+    } else if (G.management === 'از طریق نخست‌وزیر') {
+      m.loyalty = Math.max(10, Math.min(100, Math.round((m.loyalty + 0.05) * 10) / 10));
+    }
+    if (m.corruption > 25) m.interpellationRisk = Math.min(100, Math.round((m.interpellationRisk + 0.55) * 10) / 10);
+    else m.interpellationRisk = Math.max(0, Math.round((m.interpellationRisk - 0.15) * 10) / 10));
+    if (m.performance < 48) m.interpellationRisk = Math.min(100, Math.round((m.interpellationRisk + 0.45) * 10) / 10);
   });
 
   // ۳. استقرار و اجرای قوانین
@@ -2034,8 +2269,22 @@ function simulateSingleDay() {
   else { G.food += 0.06; f.breadPrice = Math.max(90, f.breadPrice - 0.1); }
   if (G.day % 30 === 0) G.population += 0.004;
 
-  // ۷. رویدادهای ۱۵ روزه: بحران‌های زنجیره‌ای و رأی‌گیری مستقل احزاب مجلس
+  // ۷. به‌روزرسانی روزانه مطبوعات و رویدادهای ۱۵ روزه (بحران‌ها، چالش‌های سیاسی و رأی‌گیری مجلس)
+  publishDailyPressUpdate();
+
   if (G.day % 15 === 0) {
+    // پیشرفت چالش‌های سیاسی و بحران‌های باز
+    G.politicalChallenges = G.politicalChallenges || [];
+    G.politicalChallenges.forEach(ch => {
+      ch.daysLeft -= 15;
+      if (ch.daysLeft <= 0) {
+        ch.daysLeft = 15;
+        G.stability -= ch.stabilityHit;
+        G.trust -= ch.trustHit;
+        log('تداوم چالش سیاسی: ' + ch.title, 'چالش سیاسی بدون توافق ادامه یافت و روی ثبات و اعتماد اثر گذاشت.');
+      }
+    });
+
     // پیشرفت بحران‌های باز
     G.activeCrises.forEach(c => {
       c.daysLeft -= 15;
@@ -2090,14 +2339,7 @@ function simulateSingleDay() {
       G.petitions.unshift({type: 'درخواست تنظیم قیمت و خدمات', region: reg, detail: 'اهالی خواستار رسیدگی به وضعیت معیشت و خدمات محلی هستند.', status: 'در انتظار رسیدگی'});
     }
 
-    // مطبوعات و بازرسی
-    const activePapers = G.newspapers.filter(n => n.active);
-    if (activePapers.length && G.events.length) {
-      const paper = activePapers[Math.floor(Math.random() * activePapers.length)];
-      const ev = G.events[0];
-      G.articles.unshift({id: 'art_' + G.day + '_' + (++reportSeq), newspaperId: paper.id, newspaper: paper.name, headline: ev.title, body: ev.desc});
-      if (G.articles.length > 50) G.articles.pop();
-    }
+    // مطبوعات روزانه به‌روزرسانی می‌شوند و با بازرسی هماهنگ‌اند
     G.newspapers.forEach(n => { if (!n.active && G.day >= n.suspendUntilDay) n.active = true; });
     G.investigations.forEach(inv => { if (inv.status === 'در حال تحقیق' && inv.days > 0) inv.days = Math.max(0, inv.days - 15); });
   }
@@ -2200,6 +2442,9 @@ function resetGameConfirmed() {
 /* ================= راه‌اندازی اولیه ================= */
 if (!G.events.length) {
   log('آغاز سلطنت', '۲۰ شهریور ۱۳۲۰؛ مسئولیت اداره کشور و تعادل داخلی بر عهده شما قرار گرفت.');
+}
+if (!G.articles.length) {
+  seedInitialPressArticles();
 }
 const initFm = G.ministers.find(m => m.dept === 'مالیه');
 G.incomeLedger = {
