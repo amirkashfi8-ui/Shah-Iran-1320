@@ -2207,9 +2207,11 @@ G.incomeLedger = {
   oil: 170000 + (G.levels['نفت و انرژی'] || 0) * 35000,
   customs: 90000 + (G.levels['تجارت و بنادر'] || 0) * 20000 + (G.levels['بندر'] || 0) * 25000,
   industry: (G.levels['صنایع'] || 0) * 28000 + (G.levels['نساجی'] || 0) * 20000,
-  rent: (G.levels['مسکن'] || 0) * 12000 + (G.levels['زیرساخت'] || 0) * 10000,, railPort: 0,
-  total: Math.round(65000 + (initFm ? initFm.performance : 50) * 600 + (G.employment - 50) * 300) + 70000
+  rent: (G.levels['مسکن'] || 0) * 12000 + (G.levels['زیرساخت'] || 0) * 10000,
+  railPort: (G.levels['راه‌آهن'] || 0) * 26000,
+  total: 0
 };
+G.incomeLedger.total = G.incomeLedger.tax + G.incomeLedger.oil + G.incomeLedger.customs + G.incomeLedger.industry + G.incomeLedger.rent + G.incomeLedger.railPort;
 autosave();
 render();
 </script>
