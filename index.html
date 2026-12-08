@@ -319,6 +319,16 @@ input,select,textarea{
 <script>
 'use strict';
 
+window.addEventListener('error', function(ev) {
+  try {
+    var hint = document.getElementById('deskHint');
+    if (hint && ev && ev.message) {
+      hint.textContent = 'پیام سیستم: ' + ev.message;
+    }
+  } catch (e) {}
+});
+
+
 const KEY = 'shah_iran_v2_domestic';
 const LEGACY_KEYS = ['shah_iran_unified_v1', 'shah_iran_proto_05', 'shah_iran_proto_02', 'shah_iran_proto_01'];
 let reportSeq = 0;
