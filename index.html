@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="theme-color" content="#171511">
-<title>شاه ایران | سرنوشت یک سلطنت - نسخه ۲.۰ دفتر شاه</title>
+<title>شاه ایران | سرنوشت یک سلطنت - نسخه ۱۰ دفتر شاه</title>
 <style>
 :root{
   --gold:#c7a45d;--gold2:#e6cc91;--ink:#211d17;--muted:#a99d87;
@@ -234,7 +234,7 @@ input,select,textarea{
   <header class="top">
     <div>
       <div class="brand">شاه ایران: سرنوشت یک سلطنت</div>
-      <div class="subtitle">نسخه ۲.۰ · دفتر کار شاهنشاهی و ساختار داخلی (آغاز: شهریور ۱۳۲۰)</div>
+      <div class="subtitle">نسخه ۱۰ · دفتر کار شاهنشاهی و ساختار داخلی (آغاز: شهریور ۱۳۲۰)</div>
     </div>
     <div class="topright">
       <div class="date" id="date">۲۰ شهریور ۱۳۲۰</div>
@@ -281,7 +281,7 @@ input,select,textarea{
   </section>
 
   <div class="footer">
-    <span>نسخه ۲.۰ · تمرکز بر ساختار داخلی، بحران‌های زنجیره‌ای، تورم و رأی‌گیری مجلس</span>
+    <span>نسخه ۱۰ · وزیران فعال، ۱۵ فرمان شاه، چالش‌های حکومتی و اقتصاد پویا</span>
     <span>ذخیره خودکار در مرورگر فعال است</span>
   </div>
 </div>
@@ -319,8 +319,8 @@ input,select,textarea{
 <script>
 'use strict';
 
-const KEY = 'shah_iran_v2_domestic';
-const LEGACY_KEYS = ['shah_iran_unified_v1', 'shah_iran_proto_05', 'shah_iran_proto_02', 'shah_iran_proto_01'];
+const KEY = 'shah_iran_v10';
+const LEGACY_KEYS = ['shah_iran_v2_domestic'];
 let reportSeq = 0;
 
 /* ================= سیستم صدا و موزیک ================= */
@@ -583,6 +583,7 @@ const initial = () => ({
     'راه‌آهن': 0, 'نیروگاه': 0, 'نساجی': 0, 'دانشگاه': 0, 'بندر': 0
   },
   fallen: false,
+  lastCabinetDay: -15,
   partyMood: {'ملی‌گراها': 52, 'چپ‌گراها': 43, 'محافظه‌کاران': 61, 'مستقل‌ها': 49},
   people: {'بازاریان': 52, 'کارگران': 45, 'کشاورزان': 50, 'روشنفکران': 42, 'خانواده‌های شهری': 51, 'نظامیان': 58},
   ministers: [
@@ -638,35 +639,45 @@ const initial = () => ({
 
 let G = load();
 
-function load() {
-  try {
-    let raw = localStorage.getItem(KEY);
-    if (!raw) {
-      for (const k of LEGACY_KEYS) {
-        if (localStorage.getItem(k)) { raw = localStorage.getItem(k); break; }
-      }
-    }
-    const base = initial();
-    if (!raw) return base;
-    const x = JSON.parse(raw);
-    const z = {...base, ...x};
-    z.levels = {...base.levels, ...(x.levels || {})};
-    z.partyMood = {...base.partyMood, ...(x.partyMood || {})};
-    z.people = {...base.people, ...(x.people || {})};
-    z.foodSystem = {...base.foodSystem, ...(x.foodSystem || {})};
-    z.healthSystem = {...base.healthSystem, ...(x.healthSystem || {})};
-    z.educationSystem = {...base.educationSystem, ...(x.educationSystem || {})};
-    z.housing = {...base.housing, ...(x.housing || {})};
-    z.tech = {...base.tech, ...(x.tech || {})};
-    z.election = {...base.election, ...(x.election || {})};
-    z.banking = {...base.banking, ...(x.banking || {})};
-    z.demographics = {...base.demographics, ...(x.demographics || {})};
-    return z;
-  } catch (e) {
-    return initial();
-  }
+function normalizeState(parsed) {
+  const base = initial();
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('ذخیره نامعتبر');
+  const z = {...base, ...parsed};
+  const objectKeys = ['levels','partyMood','people','foodSystem','healthSystem','educationSystem','housing','tech','election','banking','demographics','incomeLedger'];
+  objectKeys.forEach(k => { z[k] = {...base[k], ...(parsed[k] && typeof parsed[k] === 'object' && !Array.isArray(parsed[k]) ? parsed[k] : {})}; });
+  const arrayKeys = ['projects','orders','events','laws','parliamentBills','parliamentVotes','partyVotes','contracts','activeContracts','activeCrises','articles','periodReports','notifications','ministerReports','investigations','courtCases','petitions','cabinetMinutes','royalDiary','ministers','regions','newspapers'];
+  arrayKeys.forEach(k => { z[k] = Array.isArray(parsed[k]) ? parsed[k].filter(x => x && typeof x === 'object' && !Array.isArray(x)) : base[k].map(x => x && typeof x === 'object' ? {...x} : x); });
+  z.ministers = z.ministers.map(m => { const d=base.ministers.find(x=>x.dept===m.dept)||base.ministers[0]; return {...d,...m,performance:Number.isFinite(Number(m.performance))?Number(m.performance):d.performance,corruption:Number.isFinite(Number(m.corruption))?Number(m.corruption):d.corruption,interpellationRisk:Number.isFinite(Number(m.interpellationRisk))?Number(m.interpellationRisk):0,budget:Number.isFinite(Number(m.budget))?Number(m.budget):0}; });
+  z.banking.banks = Array.isArray(z.banking.banks) ? z.banking.banks.filter(x=>x&&typeof x==='object').map(x=>({...x})) : base.banking.banks.map(x => ({...x}));
+  z.election.seats = z.election.seats && typeof z.election.seats==='object' ? z.election.seats : {...base.election.seats};
+  z.incomeLedger = {...base.incomeLedger,...z.incomeLedger};
+  z.banking.loans = Array.isArray(z.banking.loans) ? z.banking.loans : [];
+  z.banking.bonds = Array.isArray(z.banking.bonds) ? z.banking.bonds : [];
+  z.tech.project = z.tech.project && typeof z.tech.project === 'object' ? z.tech.project : null;
+  z.lastCabinetDay = Number.isFinite(parsed.lastCabinetDay) ? parsed.lastCabinetDay : -15;
+  z.treasury = Number.isFinite(Number(parsed.treasury)) ? Number(parsed.treasury) : base.treasury;
+  ['day','year','month','date'].forEach(k => { if (!Number.isFinite(Number(z[k]))) z[k] = base[k]; else z[k] = Number(z[k]); });
+  z.month = Math.max(0, Math.min(11, z.month));
+  z.date = Math.max(1, Math.min(31, z.date));
+  z.banking.rate = Math.max(0, Math.min(40, Number(z.banking.rate) || 8));
+  z.banking.publicDebt = Math.max(0, Number(z.banking.publicDebt) || 0);
+  z.fallen = !!z.fallen;
+  return z;
 }
 
+function load() {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) {}
+  if (!raw) {
+    for (const k of LEGACY_KEYS) {
+      try { raw = localStorage.getItem(k); } catch (e) { raw = null; }
+      if (raw) break;
+    }
+  }
+  if (!raw) return initial();
+  try { return normalizeState(JSON.parse(raw)); }
+  catch (e) { return initial(); }
+}
 function saveGame() { AudioEngine.sfxClick(); autosave(); toast('بازی در مرورگر ذخیره شد.'); }
 function autosave() {
   try { localStorage.setItem(KEY, JSON.stringify(G)); }
@@ -1257,6 +1268,7 @@ function openPanel(key) {
   document.getElementById('panelBody').innerHTML = map[key][1]();
   document.getElementById('overlay').classList.add('show');
   if (key === 'laws') refreshLawOptions();
+  if (key === 'orders') { const sel=document.getElementById('orderType'), info=document.getElementById('orderInfo'); if(sel&&info) sel.onchange=()=>{const o=ROYAL_ORDERS.find(x=>x.id===sel.value);info.textContent=o?o.desc:'';}; }
 }
 function closePanel() { AudioEngine.sfxClick(); document.getElementById('overlay').classList.remove('show'); }
 function outsideClose(e) { if (e.target.id === 'overlay') closePanel(); }
@@ -1321,6 +1333,8 @@ function panelGovernment() {
       ${boxCard(`نخست‌وزیر: ${esc(G.prime)}`, `<p>شیوه مدیریت: <b>${esc(G.management)}</b></p><div class="actions"><button class="action" onclick="changePrime()">تغییر نخست‌وزیر</button><button class="action alt" onclick="setManagement()">تغییر شیوه مدیریت</button></div>`)}
       ${boxCard('وضعیت کابینه', `<p>وزیران فعال: ${G.ministers.length}</p><p>در معرض استیضاح: <b>${G.ministers.filter(m => m.interpellationRisk >= 60).length} وزیر</b></p><button class="action" onclick="appointMinister()">انتصاب وزیر برای وزارتخانه خالی</button>`)}
     </div>
+    <h3 class="v08-section-title">گزارش عملکرد دوره‌ای وزارتخانه‌ها</h3>
+    <div class="list">${G.ministerReports.slice(0, Math.max(1,G.ministers.length)).map(r => `<div class="rowitem"><strong>${esc(r.name)} — وزارت ${esc(r.dept)}</strong><p>${esc(r.summary)}</p><p>وضعیت: <b>${esc(r.status)}</b> · دوره: ${esc(r.date || '')}</p></div>`).join('') || '<div class="rowitem">پس از گذشت نخستین ۱۵ روز، گزارش عملکرد وزیران در همین بخش ثبت می‌شود.</div>'}</div>
     <h3 class="v08-section-title">اعضای هیئت وزیران</h3>
     <div class="list">${G.ministers.map((m, i) => `<div class="rowitem">
       <strong>${esc(m.name)} — ${esc(m.role)} ${m.interpellationRisk >= 60 ? '<span style="color:#a43d32">(خطر استیضاح!)</span>' : ''}</strong>
@@ -1435,18 +1449,22 @@ function setManagement() {
 }
 
 function panelCabinet() {
-  return panelHeading('جلسات هیئت دولت برای هماهنگی وزیران.') +
-    `<div class="card"><h3>نخست‌وزیر: ${esc(G.prime)}</h3><p>آخرین جلسه: ${G.cabinetMinutes[0]?.date || 'برگزار نشده'}</p><button class="action" onclick="holdCabinet()">برگزاری جلسه هیئت دولت</button></div>
+  const remaining = Math.max(0, 15 - (G.day - (G.lastCabinetDay ?? -15)));
+  return panelHeading('جلسات هیئت دولت برای هماهنگی وزیران؛ هر ۱۵ روز یک جلسه رسمی امکان‌پذیر است.') +
+    `<div class="card"><h3>نخست‌وزیر: ${esc(G.prime)}</h3><p>آخرین جلسه: ${G.cabinetMinutes[0]?.date || 'برگزار نشده'}</p><p>هزینه جلسه: ۱۰۰٬۰۰۰ تومان · ${remaining ? `جلسه بعدی ${remaining} روز دیگر` : 'امکان برگزاری جلسه وجود دارد'}</p><button class="action" onclick="holdCabinet()" ${remaining ? 'disabled' : ''}>برگزاری جلسه هیئت دولت</button></div>
     <h3 class="v08-section-title">صورت‌جلسه‌ها</h3>
     <div class="list">${G.cabinetMinutes.map(x => `<div class="rowitem"><strong>${esc(x.date)}</strong><p>${esc(x.summary)}</p></div>`).join('') || '<div class="rowitem">صورت‌جلسه‌ای ثبت نشده است.</div>'}</div>`;
 }
 function holdCabinet() {
-  AudioEngine.sfxStamp();
-  const summary = `جلسه به ریاست ${G.prime} برگزار شد. میانگین عملکرد کابینه ${score(G.ministers.reduce((a, m) => a + m.performance, 0) / G.ministers.length)} از ۱۰۰ ارزیابی شد.`;
+  const last = Number.isFinite(G.lastCabinetDay) ? G.lastCabinetDay : -15;
+  if (G.day - last < 15) { uiAlert('جلسه زودهنگام', 'جلسه رسمی هیئت دولت فقط هر ۱۵ روز یک‌بار برگزار می‌شود.'); return; }
+  if (G.treasury < 100000) { uiAlert('کمبود خزانه', 'برای برگزاری جلسه ۱۰۰٬۰۰۰ تومان اعتبار لازم است.'); return; }
+  AudioEngine.sfxStamp(); G.treasury -= 100000; G.lastCabinetDay = G.day;
+  const avg = G.ministers.length ? G.ministers.reduce((a, m) => a + m.performance, 0) / G.ministers.length : 0;
+  const summary = `جلسه به ریاست ${G.prime} برگزار شد. میانگین عملکرد کابینه ${score(avg)} از ۱۰۰ ارزیابی شد. وزیران درباره گزارش‌های دوره‌ای پاسخ‌گو شدند.`;
   G.cabinetMinutes.unshift({date: dateText(), summary});
-  G.ministers.forEach(m => m.performance = Math.min(100, m.performance + 1));
-  log('جلسه هیئت دولت', summary);
-  autosave(); openPanel('cabinet');
+  G.ministers.forEach(m => { if (m.performance < 70) m.performance = Math.min(100, m.performance + 0.8); });
+  log('جلسه هیئت دولت', summary); autosave(); render(); openPanel('cabinet');
 }
 
 function panelParliament() {
@@ -1585,8 +1603,9 @@ function openLoanModal() {
         if (G.banking.reserves < amt) { uiAlert('محدودیت منابع', 'ذخایر نقدی کافی نیست.'); return false; }
         AudioEngine.sfxStamp();
         G.banking.reserves -= amt;
+        G.banking.loans.push({sector:sec,principal:amt,remaining:Math.round(amt*1.08),daysLeft:90,dailyPayment:Math.ceil(amt*1.08/90)});
         if (sec === 'صنعت') G.employment = Math.min(100, G.employment + 1.5);
-        if (sec === 'کشاورزی') G.food = Math.min(100, G.food + 1.5);
+        if (sec === 'کشاورزی') { G.food = Math.min(100, G.food + 1.5); G.foodSystem.production += 1; }
         if (sec === 'مسکن') G.housing.units += 5000;
         log('پرداخت وام بانکی', `${fmt(amt)} تومان وام در بخش ${sec} پرداخت شد.`);
         autosave(); render(); openPanel('banking');
@@ -1608,6 +1627,7 @@ function openBondModal() {
         AudioEngine.sfxStamp();
         G.treasury += amt;
         G.banking.publicDebt += amt;
+        G.banking.bonds.push({principal:amt,remaining:amt,daysLeft:180});
         G.inflation = Math.min(150, G.inflation + (amt >= 3000000 ? 1.5 : 0.8));
         log('انتشار اوراق قرضه', `${fmt(amt)} تومان اوراق قرضه منتشر شد.`);
         autosave(); render(); openPanel('banking');
@@ -1886,47 +1906,39 @@ function panelLaws() {
     <div class="list">${G.laws.length ? G.laws.map((l, i) => `<div class="rowitem"><strong>${esc(l.name)}</strong><p>مسیر: ${esc(l.route)} · وضعیت: <b>${esc(l.status)}</b> ${l.status === 'در حال استقرار' ? `(${l.daysLeft} روز)` : ''}</p><span class="royal-stamp">مهر سلطنتی ثبت شد</span>${l.status !== 'لغوشده' ? `<div class="actions"><button class="action alt" onclick="repealLaw(${i})">لغو قانون</button></div>` : ''}</div>`).join('') : '<div class="rowitem">قانونی ثبت نشده است.</div>'}</div>`;
 }
 
+const ROYAL_ORDERS = [
+  {id:'bread',label:'تأمین اضطراری نان',cost:600000,target:'وزارت کشاورزی',desc:'افزایش ذخیره غله و امنیت غذایی',apply(){G.food=Math.min(100,G.food+6);G.foodSystem.grainStock+=120;G.people['خانواده‌های شهری']=Math.min(100,G.people['خانواده‌های شهری']+2);}},
+  {id:'tax',label:'بخشش مالیاتی اصناف',cost:700000,target:'وزارت مالیه',desc:'کاهش فشار بر بازار و کسبه',apply(){G.trust=Math.min(100,G.trust+3);G.people['بازاریان']=Math.min(100,G.people['بازاریان']+6);G.inflation=Math.max(2,G.inflation-0.2);}},
+  {id:'release',label:'عفو زندانیان سیاسی',cost:250000,target:'وزارت دادگستری',desc:'کاهش تنش سیاسی و بهبود آزادی مطبوعات',apply(){G.trust=Math.min(100,G.trust+4);G.pressFreedom=Math.min(100,G.pressFreedom+3);G.governmentSupport=Math.min(100,G.governmentSupport+1);}},
+  {id:'arrest',label:'برخورد امنیتی با ناآرامی‌ها',cost:350000,target:'وزارت کشور',desc:'افزایش کوتاه‌مدت نظم با هزینه اعتماد عمومی',apply(){G.stability=Math.min(100,G.stability+4);G.trust=Math.max(0,G.trust-4);G.pressFreedom=Math.max(0,G.pressFreedom-1);}},
+  {id:'agriculture',label:'افزایش تولید کشاورزی',cost:900000,target:'وزارت کشاورزی',desc:'افزایش تولید و رضایت کشاورزان',apply(){G.food=Math.min(100,G.food+3);G.foodSystem.production+=3;G.people['کشاورزان']=Math.min(100,G.people['کشاورزان']+5);}},
+  {id:'tax_reform',label:'اصلاح نظام مالیاتی',cost:500000,target:'وزارت مالیه',desc:'بهبود وصول مالیات با کاهش فشار بر اقشار کم‌درآمد',apply(){const fm=G.ministers.find(m=>m.dept==='مالیه');if(fm){fm.performance=Math.min(100,fm.performance+4);fm.corruption=Math.max(0,fm.corruption-1);}G.trust=Math.min(100,G.trust+1);G.people['بازاریان']=Math.min(100,G.people['بازاریان']+2);}},
+  {id:'schools',label:'گسترش مدارس دولتی',cost:850000,target:'وزارت فرهنگ',desc:'افزایش سواد و رضایت خانواده‌ها',apply(){G.demographics.literacy=Math.min(85,G.demographics.literacy+1);G.people['خانواده‌های شهری']=Math.min(100,G.people['خانواده‌های شهری']+2);}},
+  {id:'hospitals',label:'توسعه درمانگاه‌ها',cost:950000,target:'وزارت بهداری',desc:'بهبود سلامت عمومی',apply(){G.health=Math.min(100,G.health+3);}},
+  {id:'railway',label:'توسعه راه‌آهن',cost:1100000,target:'وزارت راه',desc:'بهبود اشتغال و حمل‌ونقل',apply(){G.levels['راه‌آهن']=Math.min(10,(G.levels['راه‌آهن']||0)+0.25);G.employment=Math.min(100,G.employment+2);}},
+  {id:'industry',label:'حمایت از صنایع داخلی',cost:1000000,target:'وزارت صنایع و کار',desc:'افزایش اشتغال و تولید',apply(){G.employment=Math.min(100,G.employment+3);G.people['کارگران']=Math.min(100,G.people['کارگران']+3);}},
+  {id:'price_control',label:'کنترل قیمت کالاهای اساسی',cost:800000,target:'وزارت مالیه و کشور',desc:'کاهش تورم و فشار معیشتی کوتاه‌مدت',apply(){G.inflation=Math.max(2,G.inflation-1.8);G.food=Math.min(100,G.food+1);G.people['خانواده‌های شهری']=Math.min(100,G.people['خانواده‌های شهری']+3);}},
+  {id:'workers',label:'حمایت از کارگران',cost:750000,target:'وزارت کار',desc:'افزایش رضایت کارگران و اشتغال',apply(){G.people['کارگران']=Math.min(100,G.people['کارگران']+6);G.employment=Math.min(100,G.employment+1.5);}},
+  {id:'ports',label:'توسعه بنادر و تجارت',cost:1050000,target:'وزارت بازرگانی',desc:'تقویت تجارت و درآمد گمرکی',apply(){G.levels['بندر']=Math.min(10,(G.levels['بندر']||0)+0.25);G.trust=Math.min(100,G.trust+1);}},
+  {id:'anticorruption',label:'مبارزه با فساد اداری',cost:650000,target:'سازمان بازرسی و دادگستری',desc:'کاهش فساد کابینه و افزایش اعتماد',apply(){G.ministers.forEach(m=>m.corruption=Math.max(0,m.corruption-4));G.trust=Math.min(100,G.trust+2);}},
+  {id:'housing',label:'طرح فوری مسکن',cost:1200000,target:'وزارت راه و مسکن',desc:'افزایش واحدهای مسکونی و کاهش فشار اجتماعی',apply(){G.housing.units+=12000;G.trust=Math.min(100,G.trust+2);G.people['خانواده‌های شهری']=Math.min(100,G.people['خانواده‌های شهری']+2);}}
+];
 function panelOrders() {
-  return panelHeading('صدور فرمان‌های فوری شاه و پیگیری اجرا.') +
-    `<div class="card"><h3>صدور فرمان فوری</h3>
-      <label class="field">نوع فرمان<select id="orderType">
-        <option value="bread">تأمین اضطراری نان (۶۰۰٬۰۰۰ تومان)</option>
-        <option value="tax">بخشش مالیاتی عمومی (۷۰۰٬۰۰۰ تومان)</option>
-        <option value="release">عفو زندانیان سیاسی</option>
-        <option value="arrest">برخورد امنیتی با ناآرامی‌ها</option>
-      </select></label>
-      <button class="action red" onclick="issueOrder()">صدور فرمان ملوکانه</button>
-    </div>
-    <h3 class="v08-section-title">دفتر فرمان‌ها</h3>
-    <div class="list">${G.orders.length ? G.orders.map(o => `<div class="rowitem"><strong>${esc(o.title)}</strong><p>مسئول: ${esc(o.target)} · وضعیت: <b>${esc(o.status)}</b></p><p>${esc(o.result)}</p></div>`).join('') : '<div class="rowitem">فرمانی ثبت نشده است.</div>'}</div>`;
+  return panelHeading('فرمان شاه ابزار مداخله مستقیم است. هر فرمان هزینه و پیامد مشخص دارد؛ صدور پی‌درپی فرمان‌ها خزانه را تحت فشار می‌گذارد.') +
+    `<div class="card"><h3>صدور فرمان ملوکانه</h3><label class="field">انتخاب فرمان<select id="orderType">${ROYAL_ORDERS.map(o=>`<option value="${o.id}">${esc(o.label)} — ${fmt(o.cost)} تومان</option>`).join('')}</select></label><div class="alert" id="orderInfo">${esc(ROYAL_ORDERS[0].desc)}</div><button class="action red" onclick="issueOrder()">صدور فرمان و ابلاغ به وزارتخانه</button></div>
+    <h3 class="v08-section-title">دفتر فرمان‌ها (${G.orders.length})</h3>
+    <div class="list">${G.orders.length ? G.orders.slice(0,60).map(o=>`<div class="rowitem"><strong>${esc(o.title)}</strong><p>مسئول: ${esc(o.target)} · وضعیت: <b>${esc(o.status)}</b></p><p>${esc(o.result)}</p></div>`).join('') : '<div class="rowitem">فرمانی ثبت نشده است.</div>'}</div>`;
 }
-
 function issueOrder() {
-  const type = document.getElementById('orderType').value;
-  if (type === 'bread') {
-    if (G.treasury < 600000) { uiAlert('کمبود خزانه', 'خزانه کافی نیست.'); return; }
-    AudioEngine.sfxStamp();
-    G.treasury -= 600000; G.food = Math.min(100, G.food + 6); G.foodSystem.grainStock += 120;
-    G.orders.unshift({title: 'تأمین اضطراری نان', target: 'وزارت کشاورزی', status: 'اجرا شد', result: 'غله اضطراری توزیع شد.'});
-    log('فرمان تأمین نان', 'ذخایر نان تقویت شد.');
-  } else if (type === 'tax') {
-    if (G.treasury < 700000) { uiAlert('کمبود خزانه', 'خزانه کافی نیست.'); return; }
-    AudioEngine.sfxStamp();
-    G.treasury -= 700000; G.trust = Math.min(100, G.trust + 5); G.people['بازاریان'] = Math.min(100, G.people['بازاریان'] + 6);
-    G.orders.unshift({title: 'بخشش مالیاتی', target: 'وزارت مالیه', status: 'اجرا شد', result: 'مالیات اصناف بخشیده شد.'});
-    log('فرمان بخشش مالیاتی', 'رضایت بازاریان افزایش یافت.');
-  } else if (type === 'release') {
-    AudioEngine.sfxStamp();
-    G.trust = Math.min(100, G.trust + 4); G.pressFreedom = Math.min(100, G.pressFreedom + 3);
-    G.orders.unshift({title: 'عفو زندانیان سیاسی', target: 'وزارت دادگستری', status: 'اجرا شد', result: 'زندانیان سیاسی آزاد شدند.'});
-    log('فرمان عفو', 'فضای سیاسی کمی آرام‌تر شد.');
-  } else if (type === 'arrest') {
-    AudioEngine.sfxAlert();
-    G.stability = Math.min(100, G.stability + 4); G.trust = Math.max(0, G.trust - 5);
-    G.orders.unshift({title: 'برخورد امنیتی', target: 'شهربانی کل', status: 'اجرا شد', result: 'عوامل ناآرامی بازداشت شدند.'});
-    log('فرمان امنیتی', 'نظم برقرار شد اما اعتماد عمومی افت کرد.');
-  }
-  clamp(); autosave(); render(); openPanel('orders');
+  const id=document.getElementById('orderType')?.value;
+  const order=ROYAL_ORDERS.find(o=>o.id===id);
+  if(!order || G.fallen) return;
+  if(G.treasury<order.cost){uiAlert('کمبود خزانه',`برای این فرمان ${fmt(order.cost)} تومان اعتبار لازم است.`);return;}
+  AudioEngine.sfxStamp(); G.treasury-=order.cost; order.apply();
+  G.orders.unshift({title:order.label,target:order.target,status:'اجرا شد',result:`${order.desc}؛ هزینه ${fmt(order.cost)} تومان پرداخت شد.`,day:G.day});
+  if(G.orders.length>100)G.orders.pop();
+  log('صدور فرمان شاه: '+order.label,`${order.target} مأمور اجرا شد. ${order.desc}.`);
+  clamp();autosave();render();openPanel('orders');
 }
 
 function panelNotifications() {
@@ -1940,13 +1952,50 @@ function markAllRead() {
 }
 
 /* ================= چرخه روزانه و ۱۵ روزه ================= */
+function isPersianLeapYear(year) {
+  const r = ((year % 33) + 33) % 33;
+  return [1, 5, 9, 13, 17, 22, 26, 30].includes(r);
+}
 function addOneDay() {
   G.day++;
   G.date++;
-  const lengths = [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 29];
+  const lengths = [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 30, isPersianLeapYear(G.year) ? 30 : 29];
   if (G.date > lengths[G.month]) {
     G.date = 1; G.month++;
     if (G.month > 11) { G.month = 0; G.year++; }
+  }
+}
+
+function ministerEffect(m) {
+  const q = Math.max(-1, Math.min(1, (Number(m.performance || 50) - 50) / 50));
+  const clean = Math.max(0.35, 1 - (Number(m.corruption || 0) / 150));
+  return q * clean;
+}
+function runMinisterialWork() {
+  const effects = {
+    'کشاورزی': m => { const e=ministerEffect(m); G.food += e*0.006; G.foodSystem.production = Math.max(40, G.foodSystem.production + e*0.012); },
+    'بهداشت': m => { G.health += ministerEffect(m)*0.005; },
+    'فرهنگ': m => { G.demographics.literacy += ministerEffect(m)*0.0012; },
+    'راه': m => { G.employment += ministerEffect(m)*0.002; },
+    'کشور': m => { G.stability += ministerEffect(m)*0.003; if (m.corruption > 35) G.trust -= 0.002; },
+    'کار': m => { G.employment += ministerEffect(m)*0.004; G.people['کارگران'] += ministerEffect(m)*0.003; },
+    'جنگ': m => { G.army += ministerEffect(m)*0.003; },
+    'دادگستری': m => { G.trust += ministerEffect(m)*0.0025; },
+    'مالیه': m => { G.inflation += ministerEffect(m)*-0.001; },
+    'دربار': m => { G.governmentSupport += ministerEffect(m)*0.001; }
+  };
+  G.ministers.forEach(m => {
+    if (effects[m.dept]) effects[m.dept](m);
+    // Skill and corruption slowly shape actual minister performance.
+    const skill = Number(m.skill || 50);
+    m.performance = Math.max(0, Math.min(100, m.performance + (skill-m.performance)*0.0007 - Math.max(0,m.corruption-20)*0.00035));
+  });
+  if (G.day % 15 === 0) {
+    G.ministers.forEach(m => {
+      const status = (m.performance < 42 || m.interpellationRisk >= 65 || m.corruption >= 45) ? 'نیازمند تصمیم شاه' : 'در حال انجام وظیفه';
+      G.ministerReports.unshift({day:G.day,date:dateText(),name:m.name,dept:m.dept,performance:Math.round(m.performance),corruption:Math.round(m.corruption),status,summary:`عملکرد وزارت ${m.dept}: ${Math.round(m.performance)} از ۱۰۰؛ فساد اداری ${Math.round(m.corruption)}؛ خطر استیضاح ${Math.round(m.interpellationRisk)}٪.`});
+    });
+    if (G.ministerReports.length > 100) G.ministerReports.length = 100;
   }
 }
 
@@ -1962,11 +2011,12 @@ function simulateSingleDay() {
   const industry = Math.round((G.levels['صنایع'] || 0) * 28000 + (G.levels['نساجی'] || 0) * 20000);
   const rent = Math.round((G.levels['مسکن'] || 0) * 12000 + (G.levels['زیرساخت'] || 0) * 10000);
   const railPort = Math.round((G.levels['راه‌آهن'] || 0) * 26000);
-  const totalIncome = tax + oil + customs + industry + rent + railPort;
+  const techFactor = 1 + (Math.max(0, Number(G.tech.level)||0) * 0.012);
+  const totalIncome = Math.round((tax + oil + customs + industry + rent + railPort) * techFactor);
 
   const debtService = Math.round((G.banking.publicDebt || 0) * 0.00005);
-  const dailyCost = 165000 + Math.round(G.ministers.reduce((a, m) => a + m.budget, 0) / 8000) + Math.round(G.army * 1200) + debtService;
-  G.treasury = Math.max(0, G.treasury + (totalIncome - dailyCost));
+  const dailyCost = Math.round((165000 + Math.round(G.ministers.reduce((a, m) => a + m.budget, 0) / 8000) + Math.round(G.army * 1200) + debtService) * (1 - Math.min(0.08,(Number(G.tech.level)||0)*0.016)));
+  G.treasury += (totalIncome - dailyCost);
   G.incomeLedger = {tax, oil, customs, industry, rent, railPort, total: totalIncome};
 
   // پویایی نرخ تورم
@@ -1977,10 +2027,12 @@ function simulateSingleDay() {
     G.people['خانواده‌های شهری'] -= 0.04;
   }
 
-  // ۲. وزیران، فساد و خطر استیضاح
+  // ۲. عملکرد واقعی وزارتخانه‌ها؛ هر وزارتخانه روی شاخص مرتبط اثر می‌گذارد.
+  runMinisterialWork();
   G.ministers.forEach(m => {
-    if (m.corruption > 25) m.interpellationRisk = Math.min(100, m.interpellationRisk + 0.35);
-    if (m.performance < 45) m.interpellationRisk = Math.min(100, m.interpellationRisk + 0.25);
+    if (m.corruption > 25) m.interpellationRisk = Math.min(100, m.interpellationRisk + 0.12 + (m.corruption - 25) * 0.006);
+    if (m.performance < 45) m.interpellationRisk = Math.min(100, m.interpellationRisk + 0.18);
+    if (m.performance > 72 && m.corruption < 20) m.interpellationRisk = Math.max(0, m.interpellationRisk - 0.04);
   });
 
   // ۳. استقرار و اجرای قوانین
@@ -1993,7 +2045,7 @@ function simulateSingleDay() {
       }
     }
     if (!l.active || G.treasury < 2500) return;
-    G.treasury = Math.max(0, G.treasury - 2500);
+    G.treasury -= 2500;
     if (l.effectType === 'bread') G.food = Math.min(100, G.food + 0.08);
     if (l.effectType === 'labor') { G.people['کارگران'] = Math.min(100, G.people['کارگران'] + 0.08); G.employment = Math.min(100, G.employment + 0.03); }
     if (l.effectType === 'health') G.health = Math.min(100, G.health + 0.08);
@@ -2014,10 +2066,32 @@ function simulateSingleDay() {
     if (p.sector === 'صنایع' || p.sector === 'نساجی') G.employment = Math.min(100, G.employment + 7);
     if (p.sector === 'مسکن') { G.housing.units += 35000; G.trust = Math.min(100, G.trust + 3); }
     if (p.sector === 'آموزش' || p.sector === 'دانشگاه') G.demographics.literacy = Math.min(85, G.demographics.literacy + 2.5);
-    log('تکمیل پروژه: ' + p.name, `بخش ${p.sector} به سطح ${G.levels[p.sector]} رسید.`);
+    if (p.sector === 'زیرساخت') { G.employment = Math.min(100,G.employment+1.5); G.inflation = Math.max(2,G.inflation-0.35); }
+    if (p.sector === 'راه‌آهن') { G.employment = Math.min(100,G.employment+2); G.trust = Math.min(100,G.trust+1); }
+    if (p.sector === 'نیروگاه') { G.employment = Math.min(100,G.employment+1.5); G.stability = Math.min(100,G.stability+1); }
+    if (p.sector === 'بندر' || p.sector === 'تجارت و بنادر') { G.trust = Math.min(100,G.trust+1); G.inflation = Math.max(2,G.inflation-0.25); }
+    if (p.sector === 'نفت و انرژی') G.treasury += 350000;
+    if (p.sector === 'گردشگری و خدمات') { G.trust = Math.min(100,G.trust+2); G.people['خانواده‌های شهری'] = Math.min(100,G.people['خانواده‌های شهری']+1.5); }
+    log('تکمیل پروژه: ' + p.name, `بخش ${p.sector} به سطح ${G.levels[p.sector]} رسید و اثر مستقیم آن در شاخص‌های کشور اعمال شد.`);
   });
 
-  // ۵. قراردادهای فعال و فناوری
+  // ۵. قراردادها، بازپرداخت وام‌ها و سررسید اوراق
+  G.banking.loans = (G.banking.loans || []).filter(l => {
+    l.daysLeft = Math.max(0,(l.daysLeft||0)-1);
+    const due = Math.min(l.remaining||0,l.dailyPayment||0);
+    if (due > 0 && G.treasury >= due) { G.treasury -= due; l.remaining -= due; G.banking.reserves += due; }
+    else if (due > 0) { l.daysLeft = 1; G.stability -= 0.01; }
+    if (l.remaining > 0 && l.daysLeft === 0) l.daysLeft = 30;
+    return l.remaining > 0;
+  });
+  G.banking.bonds = (G.banking.bonds || []).filter(b => {
+    b.daysLeft = Math.max(0,(b.daysLeft||0)-1);
+    if (b.daysLeft === 0) {
+      if (G.treasury >= b.remaining) { G.treasury -= b.remaining; G.banking.publicDebt = Math.max(0,G.banking.publicDebt-b.remaining); return false; }
+      b.daysLeft = 30; G.stability -= 0.15; G.trust -= 0.1; return true;
+    }
+    return true;
+  });
   G.activeContracts.forEach(c => { c.remaining--; G.treasury += Math.round((c.periodicIncome || 0) / 30); });
   G.activeContracts = G.activeContracts.filter(c => c.remaining > 0);
   if (G.tech.project) {
@@ -2040,11 +2114,16 @@ function simulateSingleDay() {
     G.activeCrises.forEach(c => {
       c.daysLeft -= 15;
       if (c.daysLeft <= 0) {
-        c.stage = Math.min(3, c.stage + 1);
         c.daysLeft = 15;
-        G.stability -= 3;
-        G.trust -= 3;
-        log('تشدید بحران: ' + c.title, `بحران به مرحله ${c.stage} رسید و ثبات کشور را کاهش داد.`);
+        if (c.stage < 3) {
+          c.stage++;
+          G.stability -= 3;
+          G.trust -= 3;
+          log('تشدید بحران: ' + c.title, `بحران به مرحله ${c.stage} رسید و ثبات کشور را کاهش داد.`);
+        } else {
+          c.daysLeft = 30;
+          log('هشدار بحران حل‌نشده: ' + c.title, 'بحران در مرحله نهایی باقی مانده است؛ برای جلوگیری از فشار بیشتر باید درباره آن تصمیم بگیرید.');
+        }
       }
     });
     spawnCrisisIfNeeded();
@@ -2152,7 +2231,7 @@ function backup() {
   const blob = new Blob([JSON.stringify(G, null, 2)], {type: 'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `shah-iran-v2-day${G.day}.json`;
+  a.download = `shah-iran-v10-day${G.day}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
   toast('فایل پشتیبان دانلود شد.');
@@ -2165,18 +2244,17 @@ function restoreBackup(e) {
   reader.onload = () => {
     try {
       const parsed = JSON.parse(reader.result);
-      if (typeof parsed.treasury !== 'number') throw new Error('Invalid');
-      G = {...initial(), ...parsed};
-      autosave(); render();
-      toast('ذخیره بازی بازیابی شد.');
+      if (typeof parsed.treasury !== 'number' || !Number.isFinite(parsed.treasury)) throw new Error('Invalid');
+      const restored = normalizeState(parsed);
+      G = restored;
+      autosave(); render(); toast('ذخیره بازیابی شد.');
     } catch (err) {
-      uiAlert('خطا', 'فایل پشتیبان معتبر نیست.');
+      uiAlert('خطا', 'فایل پشتیبان معتبر نیست؛ بازی فعلی بدون تغییر باقی ماند.');
     }
   };
   reader.readAsText(f);
   e.target.value = '';
 }
-
 function requestResetGame() {
   AudioEngine.sfxAlert();
   uiConfirm(
