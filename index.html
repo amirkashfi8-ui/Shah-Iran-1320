@@ -227,9 +227,83 @@ input,select,textarea{
   .cards{grid-template-columns:1fr}
   .panelbody{padding:12px}
 }
+
+/* ===== جلوه‌های سینمایی شاه ایران ===== */
+:root{--cinema-gold:#e4c47d;--cinema-shadow:rgba(0,0,0,.42)}
+html{scroll-behavior:smooth}
+body{isolation:isolate}
+body:before{
+ content:"";position:fixed;inset:0;z-index:80;pointer-events:none;opacity:.13;
+ background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E");
+ mix-blend-mode:soft-light
+}
+body:after{
+ content:"";position:fixed;inset:0;z-index:79;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 35%,transparent 42%,rgba(0,0,0,.28) 100%);
+}
+.cinema-dust{
+ position:fixed;inset:-30%;z-index:78;pointer-events:none;opacity:.22;
+ background-image:radial-gradient(1px 1px at 12% 18%,#f2dca6 99%,transparent),radial-gradient(1px 1px at 72% 34%,#f2dca6 99%,transparent),radial-gradient(1.5px 1.5px at 42% 76%,#f2dca6 99%,transparent),radial-gradient(1px 1px at 88% 82%,#f2dca6 99%,transparent);
+ background-size:270px 230px,330px 290px,390px 340px,250px 310px;
+ animation:dustDrift 85s linear infinite
+}
+@keyframes dustDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(5%,-4%,0)}}
+.app{position:relative;z-index:1}
+.top{
+ position:relative;overflow:hidden;
+ background:linear-gradient(112deg,rgba(65,53,34,.97),rgba(27,26,21,.98) 58%,rgba(47,39,26,.97));
+ border-color:rgba(226,196,125,.52);
+}
+.top:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,transparent,var(--cinema-gold),transparent);opacity:.85}
+.brand{font-size:clamp(18px,2.4vw,25px);text-shadow:0 0 22px rgba(228,196,125,.2)}
+.subtitle{letter-spacing:.15px}
+.cinema-toggle{border-color:#b99a5c!important;color:#f4dfb0!important;background:linear-gradient(180deg,#403725,#252219)!important}
+.stats .stat{position:relative;overflow:hidden;transition:transform .22s,border-color .22s,box-shadow .22s}
+.stats .stat:after{content:"";position:absolute;top:0;right:0;width:42%;height:1px;background:linear-gradient(90deg,transparent,#e6cc91,transparent);opacity:.5}
+.stats .stat:hover{transform:translateY(-2px);border-color:rgba(230,204,145,.55);box-shadow:0 9px 22px #0006}
+.desk{
+ border-color:#4b3823;
+ background:
+ radial-gradient(ellipse at 50% 0%,rgba(218,190,126,.13),transparent 55%),
+ radial-gradient(ellipse at 50% 25%,var(--desk-tint),transparent 62%),
+ repeating-linear-gradient(2deg,rgba(255,255,255,.018) 0px,rgba(0,0,0,.025) 2px,transparent 5px),
+ linear-gradient(135deg,#3b4a39,#1a2a23 56%,#29382c);
+ box-shadow:inset 0 0 65px #000b,0 22px 55px #000b,0 0 0 1px rgba(224,190,119,.08);
+}
+.desk:before,.desk:after{content:"";position:absolute;pointer-events:none;inset:7px;border:1px solid rgba(220,190,127,.13);border-radius:10px}
+.desk:after{inset:12px;border-color:rgba(255,255,255,.035);border-radius:7px}
+.deskhead{font-size:18px;letter-spacing:1px}
+.obj{box-shadow:0 8px 18px rgba(0,0,0,.38),inset 0 1px #ffffff16;transition:transform .2s,border-color .2s,box-shadow .2s,filter .2s}
+.obj:hover{transform:translateY(-4px) scale(1.012);filter:brightness(1.08);box-shadow:0 14px 25px #0009,0 0 0 1px rgba(230,204,145,.12)}
+.obj .symbol{filter:drop-shadow(0 3px 4px #000b);text-shadow:0 0 16px rgba(230,204,145,.18)}
+.crisis-banner{box-shadow:0 0 24px rgba(150,45,33,.12),inset 0 1px #ffffff12;animation:crisisBreath 3.8s ease-in-out infinite}
+@keyframes crisisBreath{0%,100%{box-shadow:0 0 12px rgba(150,45,33,.08)}50%{box-shadow:0 0 25px rgba(190,65,48,.22)}}
+.btn,.action{transition:filter .18s,transform .15s,box-shadow .18s}
+.btn:hover,.action:hover{box-shadow:0 5px 15px #0005,inset 0 1px #ffffff24}
+.overlay{backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.panel{box-shadow:0 32px 100px #000e,0 0 0 1px rgba(232,203,143,.2);animation:panelArrive .24s ease-out}
+@keyframes panelArrive{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.card,.rowitem{transition:transform .18s,box-shadow .18s,border-color .18s}
+.card:hover,.rowitem:hover{transform:translateY(-2px);box-shadow:0 7px 17px rgba(65,48,20,.12);border-color:#b49a67}
+.audio-bar{box-shadow:inset 0 1px #ffffff0b,0 8px 22px #0004}
+.hint{box-shadow:inset 0 1px #ffffff0a}
+.footer{border-top:1px solid rgba(210,181,119,.12);margin-top:12px}
+.cinematic-off:before,.cinematic-off:after,.cinematic-off .cinema-dust{display:none!important}
+.cinematic-off .desk:before,.cinematic-off .desk:after{display:none}
+@media(max-width:600px){
+ .desk{border-width:5px;padding:13px 10px}
+ .desk:before{inset:4px}.desk:after{inset:8px}
+ .obj:hover{transform:none}
+ .cinema-dust{opacity:.12}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 </style>
 </head>
 <body>
+<div class="cinema-dust" aria-hidden="true"></div>
 <div class="app">
   <header class="top">
     <div>
@@ -242,6 +316,7 @@ input,select,textarea{
       <button class="btn secondary" onclick="backup()">پشتیبان</button>
       <button class="btn secondary" onclick="document.getElementById('restoreFile').click()">بازیابی</button>
       <button class="btn secondary" onclick="openAudioSettingsModal()">تنظیمات صدا</button>
+      <button class="btn secondary cinema-toggle" id="cinemaToggle" onclick="toggleCinemaMode()">جلوه سینمایی: روشن</button>
       <button class="btn secondary" style="border-color:rgba(166,58,42,0.55);color:#f3b5ab" onclick="requestResetGame()">شروع مجدد</button>
       <input id="restoreFile" type="file" accept="application/json,.json" hidden onchange="restoreBackup(event)">
     </div>
@@ -2454,6 +2529,22 @@ G.incomeLedger = {
 G.incomeLedger.total = G.incomeLedger.tax + G.incomeLedger.oil + G.incomeLedger.customs + G.incomeLedger.industry + G.incomeLedger.rent + G.incomeLedger.railPort;
 autosave();
 render();
+
+/* کنترل جلوه‌های سینمایی؛ مستقل از ذخیره و منطق بازی */
+function toggleCinemaMode(){
+  const off=document.body.classList.toggle('cinematic-off');
+  const btn=document.getElementById('cinemaToggle');
+  if(btn) btn.textContent=off?'جلوه سینمایی: خاموش':'جلوه سینمایی: روشن';
+  try{localStorage.setItem('shahIranCinema',off?'off':'on')}catch(e){}
+}
+try{
+  if(localStorage.getItem('shahIranCinema')==='off'){
+    document.body.classList.add('cinematic-off');
+    const cinemaBtn=document.getElementById('cinemaToggle');
+    if(cinemaBtn) cinemaBtn.textContent='جلوه سینمایی: خاموش';
+  }
+}catch(e){}
+
 </script>
 </body>
 </html>
